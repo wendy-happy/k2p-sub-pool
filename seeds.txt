@@ -5,7 +5,7 @@
 # 分两段：
 #   【核心池】千问已在 K2P 上实测能拉到、能解析的 6 条源，排在前面。
 #   【观察池】GitHub 上常见的免费节点聚合仓库的 raw 订阅文件，
-#             经 ghfast.top 镜像（你的网络只有这个镜像可用）。
+#             经 raw 直连（ghfast 镜像已失效）。
 #             这些只是候选，能否通过粗筛由 collect.py 决定。
 #
 # 注意：ermaozi/get_subscribe 会触发 Padavan 插件 dlink.lua:53 崩溃，
@@ -14,32 +14,32 @@
 
 # ---------- 核心池：已实测可用（路径经 GitHub API 核对） ----------
 # mahdibland/ShadowsocksAggregator（Eternity.yml，210 节点）
-https://ghfast.top/https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
+https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
 # peasoft/NoMoreWalls（list.txt，358 节点）
-https://ghfast.top/https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
+https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
 # ts-sf/fly（v2，201 节点）
-https://ghfast.top/https://raw.githubusercontent.com/ts-sf/fly/main/v2
+https://raw.githubusercontent.com/ts-sf/fly/main/v2
 # haiwanai/free-nodes（sub.yaml，61 节点）
-https://ghfast.top/https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
+https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
 # freefq/free（v2，15 节点）
-https://ghfast.top/https://raw.githubusercontent.com/freefq/free/master/v2
+https://raw.githubusercontent.com/freefq/free/master/v2
 # ripaojiedian/freenode（sub，12 节点）
-https://ghfast.top/https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
 
 # ---------- 观察池：候选聚合仓库，待粗筛 ----------
 # dongchengjie/airport（Clash Meta 节点，每 6 小时测速更新）
-https://ghfast.top/https://raw.githubusercontent.com/dongchengjie/airport/refs/heads/main/subs/merged/tested_within.yaml
+https://raw.githubusercontent.com/dongchengjie/airport/refs/heads/main/subs/merged/tested_within.yaml
 # xiaoji235/airport-free（每 3 小时更新）
-https://ghfast.top/https://raw.githubusercontent.com/xiaoji235/airport-free/main/clash/clashnodecc.txt
-https://ghfast.top/https://raw.githubusercontent.com/xiaoji235/airport-free/main/v2ray/clashnodecc.txt
+https://raw.githubusercontent.com/xiaoji235/airport-free/main/clash/clashnodecc.txt
+https://raw.githubusercontent.com/xiaoji235/airport-free/main/v2ray/clashnodecc.txt
 # free-nodes/v2rayfree 的订阅在仓库发现流程里动态提取，不放 README 种子
 # A1-Xiao/Clash_Meta
-https://ghfast.top/https://raw.githubusercontent.com/A1-Xiao/Clash_Meta/main/sub.yaml
+https://raw.githubusercontent.com/A1-Xiao/Clash_Meta/main/sub.yaml
 # KiriKiriOfficial/NodeList
-https://ghfast.top/https://raw.githubusercontent.com/KiriKiriOfficial/NodeList/main/sub.yaml
+https://raw.githubusercontent.com/KiriKiriOfficial/NodeList/main/sub.yaml
 # advencedcat/clash_node
-https://ghfast.top/https://raw.githubusercontent.com/advencedcat/clash_node/main/clash.yaml
+https://raw.githubusercontent.com/advencedcat/clash_node/main/clash.yaml
 # osfisher/clash
-https://ghfast.top/https://raw.githubusercontent.com/osfisher/clash/main/sub.yaml
+https://raw.githubusercontent.com/osfisher/clash/main/sub.yaml
 # SprinkleBit/free-proxy-list
-https://ghfast.top/https://raw.githubusercontent.com/SprinkleBit/free-proxy-list/main/proxies.txt
+https://raw.githubusercontent.com/SprinkleBit/free-proxy-list/main/proxies.txt

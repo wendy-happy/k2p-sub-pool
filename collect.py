@@ -10,7 +10,7 @@
 
 输出：
   sub_pool.txt  —— 候选订阅地址清单，一行一个，按实测拉取情况排序。
-                  这个文件 push 回仓库，K2P 经 ghfast.top 镜像拉取。
+                  这个文件 push 回仓库，K2P 经 raw.githubusercontent.com 直连拉取。
 """
 
 import base64
@@ -156,7 +156,7 @@ def github_api(path, params=None):
 def discover_from_github():
     """
     通过 GitHub 搜索 API 找候选仓库，再从仓库 README / 根目录里
-    提取 raw 订阅链接，转成 ghfast.top 镜像地址后做粗筛。
+    提取 raw 订阅链接，以 raw 直连地址做粗筛。
     注意：这一步只产出"候选"，不保证质量。
     """
     found = set()
@@ -202,11 +202,11 @@ def discover_from_github():
                 dl = f.get("download_url")
                 if dl and re.search(r"(sub|node|free|proxy|clash|v2ray|pool).*\.(txt|yaml|yml|json|conf)$", name, re.I):
                     candidates.add(dl)
-        # 转成 ghfast 镜像（K2P 侧 raw 被封，只认镜像）
+        # 直接用 raw 直连（2026-12-06 实测：ghfast 镜像已失效，raw 可达）
         mirrored = set()
         for c in candidates:
             if "raw.githubusercontent.com" in c:
-                mirrored.add("https://ghfast.top/" + c)
+                mirrored.add(c)
         return mirrored
 
     with ThreadPoolExecutor(max_workers=5) as ex:
