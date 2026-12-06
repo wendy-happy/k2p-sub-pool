@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+云端订阅源收集器 —— 运行在 GitHub Actions 上。
+
+职责边界（重要）：
+  只做"粗筛"：地址能否拉到、内容是否像订阅、节点数是否达标。
+  不做"质量判断"：节点能否真正代理上网，交给 K2P 上的
+  k2p_autoswitch.sh probe_node 用真实 Xray 实例验证。
+
+输出：
+  sub_pool.txt  —— 候选订阅地址清单，一行一个，按实测拉取情况排序。
+                  这个文件 push 回仓库，K2P 经 ghfast.top 镜像拉取。
+"""
+
+import base64
+import json
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+# ---------- 可调参数 ----------
+MIN_NODES = 5          # 一个源最少要有几个节点才算合格
+MAX_NODES = 500        # 节点数上限：超过的源不进池（K2P 128MB RAM 扛不住超大订阅）
+MAX_BYTES = 2 * 1024 * 1024  # 源文件大小上限 2MB
+MAX_POOL = 30          # 输出的候选池最多保留多少个地址
+FETCH_TIMEOUT = 20     # 单个源拉取超时（秒）
+SEARCH_PAGES = 3       # GitHub 仓库搜索页数（每页 10 条）
+UA = "v2rayN/6.0"
+
+# GitHub token：Actions 里用 secrets.GITHUB_TOKEN，本地运行可留空（有速率限制）
+TOKEN = os.environ.get("GITHUB_TOKEN", "")
+
+# 种子清单：千问已实测能拉到的 6 条为"核心池"，
+# 其余为 GitHub 上常见的免费节点聚合仓库（作为候选观察池）。
+SEEDS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seeds.txt")
+OUTPUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sub_pool.txt")
+
+# GitHub 搜索关键词（找仓库，不找订阅本身）
+SEARCH_QUERIES = [
+    "free proxy nodes",
+    "免费节点 subscribe",
+    "clash free nodes",
+    "v2ray free",
+]
+
+# 已知会触发 Padavan 插件 dlink.lua:53 崩溃的仓库关键字，直接拉黑
+BLACKLIST = ["ermaozi"]
+
+
+def gh_auth_headers():
+    h = {"User-Agent": UA, "Accept": "application/vnd.github+json"}
+    if TOKEN:
+        h["Authorization"] = "Bearer " + TOKEN
+    return h
+
+
+def fetch_text(url, timeout=FETCH_TIMEOUT):
+    """拉取 URL 文本，失败返回 None。"""
+    if not url or not url.startswith(("http://", "https://")):
+        return None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = resp.read(MAX_BYTES + 1)  # 多读 1 字节用于判断是否超限
+        if len(data) > MAX_BYTES:
+            return None
+        return data.decode("utf-8", "ignore")
+    except Exception:
+        return None
+
+
+def decode_maybe_base64(text):
+    """订阅内容可能是 base64，尝试解码；失败则原样返回。"""
+    t = re.sub(r"\s+", "", text)
+    # 去掉 URL-safe 差异并补 padding
+    pad = "=" * (-len(t) % 4)
+    try:
+        raw = base64.b64decode(t + pad, validate=False)
+        decoded = raw.decode("utf-8", "ignore")
+        # 解码后若包含可读节点特征，则认为解码成功
+        if re.search(r"(ss|ssr|vmess|vless|trojan|hysteria2?)://", decoded):
+            return decoded
+    except Exception:
+        pass
+    return text
+
+
+def count_nodes(text):
+    """统计文本里的节点条数。"""
+    body = decode_maybe_base64(text)
+    # 匹配常见节点协议头
+    hits = re.findall(r"(?:ss|ssr|vmess|vless|trojan|hysteria2?)://", body)
+    n = len(hits)
+    # Clash YAML 里的 proxies: 后面跟 - {name:...} 或 - name:
+    if n == 0 and re.search(r"proxies\s*:", body):
+        n = len(re.findall(r"^\s*-\s*(?:\{|name\s*:)", body, re.M))
+    return n
+
+
+def looks_like_sub(text):
+    """粗筛：内容是否像一份订阅。"""
+    if not text or len(text) < 64:
+        return False
+    n = count_nodes(text)
+    return MIN_NODES <= n <= MAX_NODES
+
+
+def check_one(url):
+    """返回 (url, ok, node_count, note)。"""
+    # README / 说明页不是订阅，即使里面含有节点示例链接也要排除
+    if re.search(r"(README|readme|\.md|\.html?|\.rst)$", url, re.I):
+        return (url, False, 0, "说明文档，非订阅文件")
+    text = fetch_text(url)
+    if text is None:
+        return (url, False, 0, "拉取失败")
+    n = count_nodes(text)
+    if n > MAX_NODES:
+        return (url, False, n, "节点数超上限(%d>%d)，会撑爆 K2P 内存" % (n, MAX_NODES))
+    if not looks_like_sub(text):
+        return (url, False, n, "节点数不足或格式不符")
+    return (url, True, n, "ok")
+
+
+def load_seeds():
+    seeds = []
+    if not os.path.exists(SEEDS_FILE):
+        return seeds
+    with open(SEEDS_FILE, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if any(b.lower() in line.lower() for b in BLACKLIST):
+                continue
+            seeds.append(line)
+    return seeds
+
+
+def github_api(path, params=None):
+    """调用 GitHub API，返回 dict/list，失败返回 None。"""
+    url = "https://api.github.com" + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers=gh_auth_headers())
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+            return json.loads(resp.read().decode("utf-8", "ignore"))
+    except Exception:
+        return None
+
+
+def discover_from_github():
+    """
+    通过 GitHub 搜索 API 找候选仓库，再从仓库 README / 根目录里
+    提取 raw 订阅链接，转成 ghfast.top 镜像地址后做粗筛。
+    注意：这一步只产出"候选"，不保证质量。
+    """
+    found = set()
+    repos = []
+    for q in SEARCH_QUERIES:
+        for page in range(1, SEARCH_PAGES + 1):
+            data = github_api("/search/repositories", {
+                "q": q, "sort": "updated", "order": "desc",
+                "per_page": 10, "page": page,
+            })
+            if not data or "items" not in data:
+                break
+            for item in data["items"]:
+                full = item.get("full_name", "")
+                if any(b.lower() in full.lower() for b in BLACKLIST):
+                    continue
+                repos.append((full, item.get("default_branch", "main")))
+            if len(data["items"]) < 10:
+                break
+
+    # 去重，限制总量，避免 API 调用过多
+    seen = set()
+    repos = [r for r in repos if not (r[0] in seen or seen.add(r[0]))][:20]
+
+    def extract_from_repo(full, branch):
+        """从仓库 README 和根目录文件里找可疑订阅链接。"""
+        candidates = set()
+        # 1) 读 README，抽 raw.githubusercontent.com 链接
+        for readme_name in ("README.md", "readme.md", "README.rst"):
+            txt = fetch_text(
+                "https://raw.githubusercontent.com/%s/%s/%s" % (full, branch, readme_name),
+                timeout=12,
+            )
+            if txt:
+                for m in re.findall(r"https://raw\.githubusercontent\.com/[^\s\)\"\'`]+", txt):
+                    if re.search(r"\.(txt|yaml|yml|json|conf|base64)\b", m):
+                        candidates.add(m.rstrip(".,;"))
+        # 2) 读仓库根目录文件列表，挑常见订阅文件名
+        tree = github_api("/repos/%s/contents/" % full)
+        if isinstance(tree, list):
+            for f in tree:
+                name = f.get("name", "")
+                dl = f.get("download_url")
+                if dl and re.search(r"(sub|node|free|proxy|clash|v2ray|pool).*\.(txt|yaml|yml|json|conf)$", name, re.I):
+                    candidates.add(dl)
+        # 转成 ghfast 镜像（K2P 侧 raw 被封，只认镜像）
+        mirrored = set()
+        for c in candidates:
+            if "raw.githubusercontent.com" in c:
+                mirrored.add("https://ghfast.top/" + c)
+        return mirrored
+
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        futs = [ex.submit(extract_from_repo, full, branch) for full, branch in repos]
+        for fut in as_completed(futs):
+            try:
+                found |= fut.result()
+            except Exception:
+                pass
+    return found
+
+
+def main():
+    print("[collect] 云端订阅源收集器启动")
+
+    # 1) 种子清单
+    seeds = load_seeds()
+    print("[collect] 种子地址 %d 条" % len(seeds))
+
+    # 2) GitHub 发现候选（失败不影响核心池，仅记日志）
+    discovered = discover_from_github()
+    print("[collect] GitHub 发现候选 %d 条%s" % (
+        len(discovered),
+        "" if discovered else "（可能是 API 速率限制或搜索无结果，核心池不受影响）",
+    ))
+
+    # 合并去重；种子优先（已验证核心池排前面）
+    all_urls = []
+    seen = set()
+    for u in seeds + sorted(discovered):
+        if u in seen:
+            continue
+        seen.add(u)
+        all_urls.append(u)
+
+    # 3) 并发粗筛
+    results = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {ex.submit(check_one, u): u for u in all_urls}
+        for fut in as_completed(futs):
+            try:
+                results.append(fut.result())
+            except Exception:
+                pass
+
+    ok = [(u, n) for u, passed, n, note in results if passed]
+    # 按节点数降序（节点多不代表好，但作为粗筛的排序依据足够）
+    ok.sort(key=lambda x: -x[1])
+    ok = ok[:MAX_POOL]
+
+    # 4) 写输出。
+    # 关键：若本次一个合格源都没有，绝不覆盖上一版池子，避免把 K2P 的池清空。
+    if not ok:
+        print("[collect] 警告：本次无合格源，保留上一版池子不动")
+        if not os.path.exists(OUTPUT_FILE):
+            # 连旧文件都没有，写一个仅含注释的空池，保证文件始终存在
+            with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+                f.write("# 云端粗筛候选订阅池 —— 暂无合格源\n")
+        return
+
+    content = "# 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑\n"
+    content += "# 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。\n"
+    for u, n in ok:
+        content += u + "\n"
+
+    # 先把上一版存为 .bak，再写新版
+    if os.path.exists(OUTPUT_FILE):
+        with open(OUTPUT_FILE, "r", encoding="utf-8") as src, \
+             open(OUTPUT_FILE + ".bak", "w", encoding="utf-8") as dst:
+            dst.write(src.read())
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    print("[collect] 粗筛通过 %d 条，已写入 %s" % (len(ok), OUTPUT_FILE))
+    for u, n in ok[:10]:
+        print("  %3d 节点  %s" % (n, u))
+
+
+if __name__ == "__main__":
+    main()

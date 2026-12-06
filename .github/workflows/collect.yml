@@ -1,0 +1,41 @@
+name: Collect proxy subscriptions
+
+# 每 6 小时自动跑一次；也可在 Actions 页面手动触发。
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+# 允许脚本把生成的 sub_pool.txt 写回仓库
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run collector
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python collect.py
+
+      - name: Commit and push pool
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add sub_pool.txt sub_pool.txt.bak 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes, skip commit."
+          else
+            git commit -m "chore: refresh subscription pool $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
