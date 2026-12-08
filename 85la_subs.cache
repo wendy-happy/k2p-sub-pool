@@ -1,6 +1,6 @@
 # 85LA 动态发现的 SS 测速订阅缓存 —— 自动生成，勿手改
 # 首页抓取失败（限流/网络）时用此缓存兜底，避免池子被清空。
-# 每行一条 qilan.de 纯 SS 订阅；每行 "期号 URL" 或仅 URL 均可。
+https://www.qilan.de/api/subscription/b9009eaf6f90148065626f2442aad56656c0958db5f4bf22
 https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
 https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6
 https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c
