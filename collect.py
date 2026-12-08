@@ -22,6 +22,12 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+# 85LA 全网测速源动态发现（2026-12-08）
+try:
+    import la85
+except Exception:
+    la85 = None
+
 # ---------- 可调参数 ----------
 MIN_NODES = 5          # 一个源最少要有几个节点才算合格
 MAX_NODES = 500        # 节点数上限：超过的源不进池（K2P 128MB RAM 扛不住超大订阅）
@@ -234,9 +240,10 @@ def main():
     ))
 
     # 合并去重；种子优先（已验证核心池排前面）
+    la85_subs = la85.discover() if la85 else []
     all_urls = []
     seen = set()
-    for u in seeds + sorted(discovered):
+    for u in seeds + sorted(discovered) + la85_subs:
         if u in seen:
             continue
         seen.add(u)

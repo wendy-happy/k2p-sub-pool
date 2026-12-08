@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add sub_pool.txt sub_pool.txt.bak 2>/dev/null || true
+          git add sub_pool.txt sub_pool.txt.bak 85la_subs.cache 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes, skip commit."
           else
