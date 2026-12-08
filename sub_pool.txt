@@ -1,7 +1,7 @@
 # 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑
 # 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。
-https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.base64.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.txt
+https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.base64.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
 https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
@@ -14,6 +14,7 @@ https://www.qilan.de/api/subscription/b9009eaf6f90148065626f2442aad56656c0958db5
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt
 https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
 https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
+https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml
 https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/best.txt
 https://raw.githubusercontent.com/freefq/free/master/v2
