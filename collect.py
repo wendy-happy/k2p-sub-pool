@@ -28,11 +28,20 @@ try:
 except Exception:
     la85 = None
 
+# 全网订阅源发现：GitHub 之外的日更站 / TG 频道（2026-12-09）
+try:
+    import hunter
+except Exception:
+    hunter = None
+
+PROTO_RE = re.compile(r"\b(ss|ssr|vmess|vless|trojan|hysteria2?|tuic)://", re.I)
+
 # ---------- 可调参数 ----------
 MIN_NODES = 5          # 一个源最少要有几个节点才算合格
 MAX_NODES = 500        # 节点数上限：超过的源不进池（K2P 128MB RAM 扛不住超大订阅）
 MAX_BYTES = 2 * 1024 * 1024  # 源文件大小上限 2MB
 MAX_POOL = 30          # 输出的候选池最多保留多少个地址
+MAX_PER_SOURCE = 2     # 同一个源最多占几条，避免一个站塞满整个池子
 FETCH_TIMEOUT = 20     # 单个源拉取超时（秒）
 SEARCH_PAGES = 3       # GitHub 仓库搜索页数（每页 10 条）
 UA = "v2rayN/6.0"
@@ -115,20 +124,45 @@ def looks_like_sub(text):
     return MIN_NODES <= n <= MAX_NODES
 
 
+def proto_of(text):
+    """识别源里第一个节点的协议。K2P 只能用 ss/ssr，排序时优先。"""
+    body = decode_maybe_base64(text)
+    m = PROTO_RE.search(body)
+    return (m.group(1) or "").lower() if m else ""
+
+
+def source_key(url):
+    """同一个来源的身份。GitHub 用 owner/repo（否则所有 raw 链接会并成一条），
+    其它站点用主域。用于同源配额，防止一个站占满池子。"""
+    m = re.search(r"(?:raw\.)?githubusercontent\.com/([^/]+/[^/]+)", url)
+    if m:
+        return "gh:" + m.group(1).lower()
+    m = re.search(r"github\.com/([^/]+/[^/]+)", url)
+    if m:
+        return "gh:" + m.group(1).lower()
+    m = re.search(r"qilan\.de/api/subscription/([a-f0-9]{16,})", url)
+    if m:
+        return "85la:" + m.group(1)[:16]
+    h = urllib.parse.urlsplit(url).hostname or url
+    parts = h.split(".")
+    return "dom:" + (".".join(parts[-2:]) if len(parts) >= 2 else h)
+
+
 def check_one(url):
-    """返回 (url, ok, node_count, note)。"""
+    """返回 (url, ok, node_count, note, proto)。"""
     # README / 说明页不是订阅，即使里面含有节点示例链接也要排除
     if re.search(r"(README|readme|\.md|\.html?|\.rst)$", url, re.I):
-        return (url, False, 0, "说明文档，非订阅文件")
+        return (url, False, 0, "说明文档，非订阅文件", "")
     text = fetch_text(url)
     if text is None:
-        return (url, False, 0, "拉取失败")
+        return (url, False, 0, "拉取失败", "")
+    proto = proto_of(text)
     n = count_nodes(text)
     if n > MAX_NODES:
-        return (url, False, n, "节点数超上限(%d>%d)，会撑爆 K2P 内存" % (n, MAX_NODES))
+        return (url, False, n, "节点数超上限(%d>%d)，会撑爆 K2P 内存" % (n, MAX_NODES), proto)
     if not looks_like_sub(text):
-        return (url, False, n, "节点数不足或格式不符")
-    return (url, True, n, "ok")
+        return (url, False, n, "节点数不足或格式不符", proto)
+    return (url, True, n, "ok", proto)
 
 
 def load_seeds():
@@ -239,30 +273,54 @@ def main():
         "" if discovered else "（可能是 API 速率限制或搜索无结果，核心池不受影响）",
     ))
 
+    # 2b) 全网 hunter：GitHub 之外的日更站 / TG 频道 / sitemap 站
+    hunter_hits = {}
+    if hunter:
+        try:
+            for h in hunter.discover():
+                hunter_hits[h["url"]] = h
+        except Exception as e:
+            print("[collect] hunter 异常：%s" % e)
+    print("[collect] hunter 命中 %d 条（已验证是订阅，无需重新粗筛）" % len(hunter_hits))
+
     # 合并去重；种子优先（已验证核心池排前面）
     la85_subs = la85.discover() if la85 else []
     all_urls = []
     seen = set()
-    for u in seeds + sorted(discovered) + la85_subs:
+    for u in seeds + sorted(discovered) + la85_subs + list(hunter_hits):
         if u in seen:
             continue
         seen.add(u)
         all_urls.append(u)
 
-    # 3) 并发粗筛
-    results = []
+    # 3) 并发粗筛。hunter 已经验过内容，直接采信，省一轮拉取
+    results = [(u, True, h["nodes"], "hunter:%s" % str(h.get("site", ""))[:40], h.get("proto", ""))
+               for u, h in hunter_hits.items()]
+    todo = [u for u in all_urls if u not in hunter_hits]
     with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(check_one, u): u for u in all_urls}
+        futs = {ex.submit(check_one, u): u for u in todo}
         for fut in as_completed(futs):
             try:
                 results.append(fut.result())
             except Exception:
                 pass
 
-    ok = [(u, n) for u, passed, n, note in results if passed]
-    # 按节点数降序（节点多不代表好，但作为粗筛的排序依据足够）
-    ok.sort(key=lambda x: -x[1])
-    ok = ok[:MAX_POOL]
+    ok = [(u, n, p) for u, passed, n, note, p in results if passed]
+    # 排序：SS/SSR 优先（K2P 只吃这两种），同协议内按节点数降序。
+    # 否则 vmess 源动辄几百节点，会把真正能用的 SS 源挤出池子。
+    ok.sort(key=lambda x: (x[2] in ("ss", "ssr"), x[1]), reverse=True)
+
+    # 同源配额：单个源最多 MAX_PER_SOURCE 条
+    picked, per = [], {}
+    for u, n, p in ok:
+        k = source_key(u)
+        if per.get(k, 0) >= MAX_PER_SOURCE:
+            continue
+        per[k] = per.get(k, 0) + 1
+        picked.append((u, n, p))
+        if len(picked) >= MAX_POOL:
+            break
+    ok = picked
 
     # 4) 写输出。
     # 关键：若本次一个合格源都没有，绝不覆盖上一版池子，避免把 K2P 的池清空。
@@ -276,7 +334,8 @@ def main():
 
     content = "# 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑\n"
     content += "# 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。\n"
-    for u, n in ok:
+    content += "# 排序：SS/SSR 优先，其次其它协议；同一来源最多 %d 条。\n" % MAX_PER_SOURCE
+    for u, n, p in ok:
         content += u + "\n"
 
     # 先把上一版存为 .bak，再写新版
@@ -288,8 +347,8 @@ def main():
         f.write(content)
 
     print("[collect] 粗筛通过 %d 条，已写入 %s" % (len(ok), OUTPUT_FILE))
-    for u, n in ok[:10]:
-        print("  %3d 节点  %s" % (n, u))
+    for u, n, p in ok[:12]:
+        print("  %3d 节点 %-8s %s" % (n, p or "-", u))
 
 
 if __name__ == "__main__":

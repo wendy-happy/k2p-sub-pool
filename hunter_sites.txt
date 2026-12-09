@@ -1,0 +1,20 @@
+# 全网订阅源清单（GitHub 之外的渠道）
+#
+# 格式：类型|目标
+#   site|入口URL   —— 站点首页/分类页；程序自动找最新文章 → 文章内找订阅链接
+#   tg|频道名      —— Telegram 公开频道，程序抓 https://t.me/s/<频道名>
+#
+# 发现顺序：入口页找文章 → 找不到就查 sitemap（纯静态站靠这个）
+# 加一行就多一个渠道，不用改代码。抓不到会自动跳过并打印原因。
+
+# ---- 日更站（每天一篇《免费节点》，正文里给订阅地址）----
+site|https://v2rayshare.com/f/freenode
+site|https://nodefree.org/f/freenode
+site|https://clashnode.cc/
+
+# ---- Telegram 公开频道（网页版可直接抓，无需登录）----
+# 已实测：v2rayshare 频道每日发 /p/NNNN.html 文章链接，可用
+# 已排除：nodefree（频道不存在）、freefq（是讨论群不是节点频道）
+tg|v2rayshare
+
+# ---- 85LA 不在这里：有 Cloudflare 挑战，由 collect.py 的 la85.py 单独处理 ----

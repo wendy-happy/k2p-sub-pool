@@ -5,6 +5,15 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+  # 只由"代码/配置"改动触发，数据文件由 bot 提交不会触发，避免自我循环
+  push:
+    paths:
+      - "collect.py"
+      - "hunter.py"
+      - "hunter_sites.txt"
+      - "la85.py"
+      - "seeds.txt"
+      - ".github/workflows/collect.yml"
 
 # 允许脚本把生成的 sub_pool.txt 写回仓库
 permissions:
@@ -32,7 +41,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add sub_pool.txt sub_pool.txt.bak 85la_subs.cache 2>/dev/null || true
+          git add sub_pool.txt sub_pool.txt.bak 85la_subs.cache \
+                  hunter_cache.json hunter_sites.txt 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes, skip commit."
           else
