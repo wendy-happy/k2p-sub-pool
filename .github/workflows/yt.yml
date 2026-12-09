@@ -43,19 +43,21 @@ jobs:
           curl -s -o /dev/null -m 15 -w "youtube HTTP %{http_code}\n" https://www.youtube.com/
 
       - name: Harvest
-        run: python yt_harvest.py --sec 210 --interval 6 --out yt_nodes.txt
+        run: python yt_harvest.py --sec 150 --interval 5 --out yt_nodes.txt
 
       - name: Show result
         run: |
           echo "--- 本次产出 ---"
           head -30 yt_nodes.txt || true
           echo "有效节点行数: $(grep -c '://' yt_nodes.txt || echo 0)"
+          echo "--- 诊断 ---"
+          cat yt_debug.txt || true
 
       - name: Commit and push
         run: |
           git config user.name  "yt-feeder-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add yt_nodes.txt yt_seen.json 2>/dev/null || true
+          git add yt_nodes.txt yt_seen.json yt_debug.txt 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No change, skip commit."
           else

@@ -2,15 +2,11 @@
 # -*- coding: utf-8 -*-
 """YouTube 24h 直播二维码节点采集 —— 云端版（GitHub Actions 直连）
 
-与本地 harvest.py 的区别：
-  1) 默认不走 SOCKS（runner 在海外，直连 youtube / googlevideo，正好绕开"要翻墙才能抓节点"的死结）
-  2) 每轮取最后 2 个分片、2fps 抽帧，二维码命中率更高
-  3) 输出 yt_nodes.txt（带时间戳，滚动保留 24h），供 K2P 侧拉取实测
-  4) 支持 master playlist 再解析一层，避免把子清单当分片下
-
-用法:
-    python yt_harvest.py --sec 210
-    python yt_harvest.py --videos FS7IPxmfEms --sec 60 --out /tmp/t.txt
+v2 变更：
+  - get_manifest 返回具体失败原因，写 yt_debug.txt 供远端排查（GitHub 日志
+    需要认证才能下载，把诊断落到仓库文件里最省事）
+  - 启动时先逐频道探测 live_status，区分"频道没在播"和"被反爬"
+  - 客户端候选收敛到 4 个，单次超时 45s，避免一轮被拖到几分钟
 """
 import argparse, base64, json, os, re, shutil, subprocess, sys, tempfile, time
 
@@ -19,15 +15,17 @@ SOCKS_HP = SOCKS.split("://", 1)[-1] if SOCKS else ""
 
 DEFAULT_VIDEOS = ["epaQ9FmRooc", "FS7IPxmfEms", "85KdjldI8pc", "bE0gcW3cbkc", "DizsZUwoYPA"]
 
-ITAGS = [269, 230, 229, 231]
-# 数据中心 IP 上 yt-dlp 默认 client 容易被 403/bot 检测，优先试宽松的客户端
-CLIENTS = ["mweb", "tv", "android_vr", None, "web_safari", "visionos"]
+ITAGS = [269, 230, 229, 231, 300]
+CLIENTS = ["mweb", "tv", "android_vr", None]
+
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+
+DIAG = []
 
 
 def _curl(url, out=None, timeout=35):
-    cmd = ["curl", "-sL", "-m", str(timeout), "-A",
-           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-           "(KHTML, like Gecko) Chrome/131.0 Safari/537.36", url]
+    cmd = ["curl", "-sL", "-m", str(timeout), "-A", UA, url]
     if SOCKS_HP:
         cmd[3:3] = ["--socks5-hostname", SOCKS_HP]
     if out:
@@ -38,23 +36,63 @@ def _curl(url, out=None, timeout=35):
     return r.stdout
 
 
+def _tail(err, n=160):
+    lines = [l for l in (err or "").strip().splitlines() if l.strip()]
+    if not lines:
+        return ""
+    for l in reversed(lines):
+        if "ERROR" in l or "error" in l:
+            return l.strip()[:n]
+    return lines[-1].strip()[:n]
+
+
+def probe_live(vid):
+    """判断直播状态 + 标题，用于区分'频道没播'和'被反爬'"""
+    cmd = [sys.executable, "-m", "yt_dlp", "--no-warnings", "--no-playlist",
+           "--print", "%(live_status)s|%(title)s", "--socket-timeout", "20"]
+    if SOCKS:
+        cmd += ["--proxy", SOCKS]
+    cmd.append("https://www.youtube.com/watch?v=" + vid)
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=60)
+    except Exception as e:
+        return "probe-timeout(%s)" % e
+    if r.returncode != 0:
+        return "probe-fail:" + (_tail(r.stderr.decode("utf-8", "replace")) or "rc=%d" % r.returncode)
+    out = r.stdout.decode("utf-8", "replace").strip().splitlines()
+    return out[0] if out else "probe-empty"
+
+
 def get_manifest(vid, itag):
+    """返回 (manifest_url, err)"""
+    last = "no-client-tried"
     for client in CLIENTS:
         cmd = [sys.executable, "-m", "yt_dlp", "-g", "-f", str(itag),
-               "--no-warnings", "--socket-timeout", "20", "--retries", "1"]
+               "--no-warnings", "--no-playlist", "--socket-timeout", "20",
+               "--retries", "1"]
         if client:
             cmd += ["--extractor-args", "youtube:player_client=" + client]
         if SOCKS:
             cmd += ["--proxy", SOCKS]
         cmd.append("https://www.youtube.com/watch?v=" + vid)
         try:
-            r = subprocess.run(cmd, capture_output=True, timeout=70)
-        except Exception:
+            r = subprocess.run(cmd, capture_output=True, timeout=45)
+        except subprocess.TimeoutExpired:
+            last = "%s:timeout" % client
             continue
-        for line in r.stdout.decode("utf-8", "replace").splitlines():
+        except Exception as e:
+            last = "%s:exc %s" % (client, e)
+            continue
+        out = r.stdout.decode("utf-8", "replace")
+        if r.returncode != 0:
+            last = "%s:rc%d %s" % (client, r.returncode,
+                                   _tail(r.stderr.decode("utf-8", "replace")))
+            continue
+        for line in out.splitlines():
             if line.startswith("http") and "manifest" in line:
-                return line.strip()
-    return None
+                return line.strip(), ""
+        last = "%s:/no-manifest(out=%d)" % (client, len(out))
+    return None, last
 
 
 def _abs(base_manifest, line):
@@ -66,23 +104,21 @@ def _abs(base_manifest, line):
 
 
 def list_segments(manifest, workdir, depth=0):
-    """取分片列表；若拿到的是 master playlist，再往里解析一层"""
     pl = os.path.join(workdir, "pl%d.m3u8" % depth)
     n = _curl(manifest, pl, 35)
     if not n:
-        return []
+        return [], "pl-dl-fail"
     txt = open(pl, encoding="utf-8", errors="replace").read()
-    lines = [l.strip() for l in txt.splitlines() if l.strip()]
     if not txt.lstrip().startswith("#EXTM3U"):
-        return []
+        return [], "pl-not-m3u8:%s" % txt[:40].replace("\n", " ")
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
     is_master = any(l.startswith("#EXT-X-STREAM-INF") for l in lines)
     items = [l for l in lines if not l.startswith("#")]
     if is_master:
         if depth >= 1 or not items:
-            return []
-        # 选码率最低的变体（二维码不需要高码率，省流量也更快）
+            return [], "master-too-deep"
         return list_segments(_abs(manifest, items[0]), workdir, depth + 1)
-    return [_abs(manifest, l) for l in items]
+    return [_abs(manifest, l) for l in items], ""
 
 
 def frames_from(ts_list, workdir, fps=2):
@@ -176,12 +212,13 @@ def node_key(link):
 
 
 def grab_once(vid, workdir, itag, segs_n=2):
-    manifest = get_manifest(vid, itag)
+    """返回 (二维码文本列表, 原因, 帧数)"""
+    manifest, err = get_manifest(vid, itag)
     if not manifest:
-        return [], "no-manifest"
-    segs = list_segments(manifest, workdir)
+        return [], "no-manifest|" + err, 0
+    segs, err = list_segments(manifest, workdir)
     if not segs:
-        return [], "no-segments"
+        return [], "no-seg|" + err, 0
     ts = []
     for i, s in enumerate(segs[-segs_n:]):
         f = os.path.join(workdir, "s%d.ts" % i)
@@ -189,12 +226,14 @@ def grab_once(vid, workdir, itag, segs_n=2):
         if os.path.exists(f) and os.path.getsize(f) > 2000:
             ts.append(f)
     if not ts:
-        return [], "no-ts"
-    return decode_qr(frames_from(ts, workdir)), "ok"
+        return [], "no-ts|segs=%d" % len(segs), 0
+    frames = frames_from(ts, workdir)
+    if not frames:
+        return [], "no-frame|ts=%d" % len(ts), 0
+    return decode_qr(frames), "ok", len(frames)
 
 
 def load_prev(path, keep_hours=24):
-    """读取上一版 yt_nodes.txt，丢弃过期行"""
     rows = []
     if not os.path.exists(path):
         return rows
@@ -219,9 +258,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--videos", default=",".join(DEFAULT_VIDEOS))
     ap.add_argument("--sec", type=int, default=210)
-    ap.add_argument("--interval", type=int, default=6)
+    ap.add_argument("--interval", type=int, default=5)
     ap.add_argument("--out", default="yt_nodes.txt")
     ap.add_argument("--state", default="yt_seen.json")
+    ap.add_argument("--debug", default="yt_debug.txt")
     ap.add_argument("--keep-hours", type=int, default=24)
     ap.add_argument("--max-lines", type=int, default=60)
     args = ap.parse_args()
@@ -235,20 +275,33 @@ def main():
         except Exception:
             seen = {}
 
+    DIAG.append("# yt_harvest debug  %s" % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    try:
+        import yt_dlp
+        DIAG.append("# yt-dlp %s / py %s" % (yt_dlp.version.__version__, sys.version.split()[0]))
+    except Exception as e:
+        DIAG.append("# yt-dlp import fail: %s" % e)
+    code = _curl("https://www.youtube.com/", timeout=15)
+    DIAG.append("# youtube reachable: %s" % ("yes(%dB)" % len(code) if code else "NO"))
+
+    videos = [v.strip() for v in args.videos.split(",") if v.strip()]
+    for vid in videos:
+        DIAG.append("# live[%s] = %s" % (vid, probe_live(vid)))
+
     prev = load_prev(args.out, args.keep_hours)
     fresh = {}
-    videos = [v.strip() for v in args.videos.split(",") if v.strip()]
     t0 = time.time()
     itag_idx = {v: 0 for v in videos}
     miss = {v: 0 for v in videos}
     rounds = 0
+    last_why = {}
 
     while time.time() - t0 < args.sec:
         rounds += 1
         for vid in videos:
             wd = tempfile.mkdtemp(prefix="hv_")
             try:
-                texts, why = grab_once(vid, wd, ITAGS[itag_idx[vid]])
+                texts, why, nfr = grab_once(vid, wd, ITAGS[itag_idx[vid]])
             finally:
                 shutil.rmtree(wd, ignore_errors=True)
             got = 0
@@ -272,13 +325,18 @@ def main():
                     miss[vid] = 0
             else:
                 miss[vid] = 0
-            print("[%s] r%d %-12s %-12s 新 %d 累计 %d itag=%d" %
-                  (time.strftime("%H:%M:%S"), rounds, vid, why, got, len(fresh),
-                   ITAGS[itag_idx[vid]]), flush=True)
+            why_short = why if len(why) < 150 else why[:150]
+            if last_why.get(vid) != why_short:
+                DIAG.append("[%s] r%d %s itag=%d frames=%d why=%s" %
+                            (time.strftime("%H:%M:%S"), rounds, vid,
+                             ITAGS[itag_idx[vid]], nfr, why_short))
+                last_why[vid] = why_short
+            print("[%s] r%d %-12s itag=%d frames=%d 新 %d why=%s" %
+                  (time.strftime("%H:%M:%S"), rounds, vid, ITAGS[itag_idx[vid]],
+                   nfr, got, why[:80]), flush=True)
         if time.time() - t0 + args.interval < args.sec:
             time.sleep(args.interval)
 
-    # 合并：本轮新采 + 历史未过期，最多 max_lines 条
     merged = [(ts, l) for ts, l in prev if l not in fresh]
     merged += [(ts, l) for l, ts in fresh.items()]
     merged.sort(key=lambda x: -x[0])
@@ -289,6 +347,10 @@ def main():
         for ts, l in merged:
             w.write("#" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts)) + "\n")
             w.write(l + "\n")
+
+    DIAG.append("# TOTAL fresh=%d kept=%d rounds=%d" % (len(fresh), len(merged), rounds))
+    with open(args.debug, "w", encoding="utf-8", newline="\n") as w:
+        w.write("\n".join(DIAG[:120]) + "\n")
 
     json.dump({"\x1f".join(str(x) for x in k) if isinstance(k, tuple) else k: v
                for k, v in list(seen.items())[-4000:]},
