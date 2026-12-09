@@ -5,7 +5,8 @@ name: YT live QR harvest
 # 所以先按 proxy_pool.txt 起一个 ss 代理，再由它出站抓取。
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # 刻意避开整点和 1/4 点：GitHub 在那些时刻排队最重，容易被延迟或丢弃
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     paths:
