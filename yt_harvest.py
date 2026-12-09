@@ -299,6 +299,14 @@ def main():
 
     while time.time() - t0 < args.sec:
         rounds += 1
+        # 长跑期间免费节点可能失效：定期确认代理还活着，死了就重选
+        if SOCKS_HP and rounds % 15 == 0:
+            chk = _curl("https://www.cloudflare.com/cdn-cgi/trace", timeout=12)
+            if b"ip=" not in (chk or b""):
+                DIAG.append("[%s] proxy dead at round %d -> reselecting" %
+                            (time.strftime("%H:%M:%S"), rounds))
+                sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start_proxy.py")
+                subprocess.run([sys.executable, sp], check=False)
         for vid in videos:
             wd = tempfile.mkdtemp(prefix="hv_")
             try:

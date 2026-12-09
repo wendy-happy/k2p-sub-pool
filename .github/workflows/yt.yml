@@ -5,8 +5,9 @@ name: YT live QR harvest
 # 所以先按 proxy_pool.txt 起一个 ss 代理，再由它出站抓取。
 on:
   schedule:
-    # 刻意避开整点和 1/4 点：GitHub 在那些时刻排队最重，容易被延迟或丢弃
-    - cron: "7,22,37,52 * * * *"
+    # GitHub 的 schedule 延迟常常十几到几十分钟，甚至整点被丢弃。
+    # 所以不靠"高频短跑"，改成"低频长跑"：每小时启动一次，一次连采 55 分钟。
+    - cron: "7 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   harvest:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 70
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,7 +54,7 @@ jobs:
       - name: Harvest
         env:
           YTPROXY: socks5h://127.0.0.1:1080
-        run: python yt_harvest.py --sec 150 --interval 5 --out yt_nodes.txt
+        run: python yt_harvest.py --sec 3300 --interval 5 --out yt_nodes.txt
 
       - name: Show result
         run: |
