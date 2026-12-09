@@ -1,32 +1,24 @@
 # 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑
 # 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/clashmeta.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/clashnode.txt
+# 排序：SS/SSR 优先，其次其它协议；同一来源最多 2 条。
+https://node.clashnode.cc/uploads/2026/12/0-20261209.txt
+https://node.clashnode.cc/uploads/2026/12/0-20261208.txt
+https://www.qilan.de/api/subscription/b9009eaf6f90148065626f2442aad56656c0958db5f4bf22
+https://static.v2rayshare.net/2026/11/20261120.txt
+https://www.qilan.de/api/subscription/f9a663a5d40ccb6290c3b93c34353d4e593829417d8593f9
+https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt
+https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.base64.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.txt
-https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/yudou.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/freeclashnode.yaml
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/nodev2ray.yaml
 https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
 https://raw.githubusercontent.com/ts-sf/fly/main/v2
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/v2ray.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/clashnode.yaml
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/clashmeta.yaml
-https://www.qilan.de/api/subscription/b9009eaf6f90148065626f2442aad56656c0958db5f4bf22
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/oneclash.yaml
-https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt
-https://raw.githubusercontent.com/longyang1233/free-nodes-sub/main/clash.yaml
-https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/datiya.yaml
-https://raw.githubusercontent.com/fushuain-collab/free-nodes/main/sub.txt
-https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/clashstair.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/cfmem.txt
-https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/best.txt
-https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/oneclash.txt
+https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
+https://static.v2rayshare.net/2026/11/m20261122.yaml
+https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml
 https://raw.githubusercontent.com/freefq/free/master/v2
+https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
