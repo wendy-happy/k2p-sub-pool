@@ -25,9 +25,10 @@ DIAG = []
 
 
 def _curl(url, out=None, timeout=35):
-    cmd = ["curl", "-sL", "-m", str(timeout), "-A", UA, url]
+    cmd = ["curl", "-sL", "-m", str(timeout), "-A", UA]
     if SOCKS_HP:
-        cmd[3:3] = ["--socks5-hostname", SOCKS_HP]
+        cmd += ["--socks5-hostname", SOCKS_HP]
+    cmd.append(url)
     if out:
         subprocess.run(cmd + ["-o", out], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
