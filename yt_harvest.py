@@ -16,7 +16,7 @@ SOCKS_HP = SOCKS.split("://", 1)[-1] if SOCKS else ""
 DEFAULT_VIDEOS = ["epaQ9FmRooc", "FS7IPxmfEms", "85KdjldI8pc", "bE0gcW3cbkc", "DizsZUwoYPA"]
 
 ITAGS = [269, 230, 229, 231, 300]
-CLIENTS = ["mweb", "tv", "android_vr", None]
+CLIENTS = ["tv_embedded", "web_embedded", "ios", "android", "mweb", "tv"]
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")

@@ -43,7 +43,7 @@ jobs:
           curl -s -o /dev/null -m 15 -w "youtube HTTP %{http_code}\n" https://www.youtube.com/
 
       - name: Harvest
-        run: python yt_harvest.py --sec 150 --interval 5 --out yt_nodes.txt
+        run: python yt_harvest.py --sec 70 --interval 3 --out yt_nodes.txt
 
       - name: Show result
         run: |
