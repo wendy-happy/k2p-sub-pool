@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
 https://raw.githubusercontent.com/freefq/free/master/v2
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.base64.txt
-https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
+https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.txt
 https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
 https://raw.githubusercontent.com/ts-sf/fly/main/v2
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
