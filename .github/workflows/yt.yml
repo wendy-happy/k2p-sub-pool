@@ -1,0 +1,64 @@
+name: YT live QR harvest
+
+# 每 15 分钟抓一次 YouTube 24h 直播间的二维码节点。
+# runner 在海外，直连 YouTube / googlevideo，不需要任何代理。
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  # 改代码即跑一次，方便验证链路
+  push:
+    paths:
+      - "yt_harvest.py"
+      - ".github/workflows/yt.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yt-harvest
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install -q --upgrade pip
+          python -m pip install -q yt-dlp zxing-cpp pillow imageio-ffmpeg
+
+      - name: Network sanity
+        run: |
+          echo "yt-dlp: $(python -m yt_dlp --version)"
+          curl -s -o /dev/null -m 15 -w "youtube HTTP %{http_code}\n" https://www.youtube.com/
+
+      - name: Harvest
+        run: python yt_harvest.py --sec 210 --interval 6 --out yt_nodes.txt
+
+      - name: Show result
+        run: |
+          echo "--- 本次产出 ---"
+          head -30 yt_nodes.txt || true
+          echo "有效节点行数: $(grep -c '://' yt_nodes.txt || echo 0)"
+
+      - name: Commit and push
+        run: |
+          git config user.name  "yt-feeder-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add yt_nodes.txt yt_seen.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No change, skip commit."
+          else
+            git commit -m "yt: $(date -u +%Y-%m-%dT%H:%MZ) nodes=$(grep -c '://' yt_nodes.txt || echo 0)"
+            git push
+          fi
