@@ -1,15 +1,16 @@
 name: YT live QR harvest
 
 # 每 15 分钟抓一次 YouTube 24h 直播间的二维码节点。
-# runner 在海外，直连 YouTube / googlevideo，不需要任何代理。
+# runner 是机房 IP，YouTube 会判定 "Sign in to confirm you're not a bot"，
+# 所以先按 proxy_pool.txt 起一个 ss 代理，再由它出站抓取。
 on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-  # 改代码即跑一次，方便验证链路
   push:
     paths:
       - "yt_harvest.py"
+      - "proxy_pool.txt"
       - ".github/workflows/yt.yml"
 
 permissions:
@@ -34,16 +35,24 @@ jobs:
 
       - name: Install deps
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shadowsocks-libev
           python -m pip install -q --upgrade pip
           python -m pip install -q yt-dlp zxing-cpp pillow imageio-ffmpeg
 
-      - name: Network sanity
+      - name: Start proxy from pool
+        run: python start_proxy.py
+
+      - name: Verify YouTube via proxy
         run: |
           echo "yt-dlp: $(python -m yt_dlp --version)"
-          curl -s -o /dev/null -m 15 -w "youtube HTTP %{http_code}\n" https://www.youtube.com/
+          curl -s -o /dev/null -m 20 --socks5-hostname 127.0.0.1:1080 \
+            -w "youtube via proxy HTTP %{http_code}\n" https://www.youtube.com/
 
       - name: Harvest
-        run: python yt_harvest.py --sec 70 --interval 3 --out yt_nodes.txt
+        env:
+          YTPROXY: socks5h://127.0.0.1:1080
+        run: python yt_harvest.py --sec 150 --interval 5 --out yt_nodes.txt
 
       - name: Show result
         run: |
