@@ -148,21 +148,48 @@ def source_key(url):
     return "dom:" + (".".join(parts[-2:]) if len(parts) >= 2 else h)
 
 
+def ss_c_segments(text):
+    """统计 SS/SSR 节点分布在多少个不同 C 段。
+
+    免费源最常见的问题是"同一个机场换十几个域名卖"：按 C 段统计才能看出
+    真实多样性。全挤在 202.50.253.x 的源即使有 255 个节点，也只有一家供应商。
+    """
+    body = decode_maybe_base64(text)
+    segs = set()
+    for line in body.splitlines():
+        line = line.strip()
+        if not line.startswith(("ss://", "ssr://")):
+            continue
+        b = line[5:].split("#")[0] if line.startswith("ss://") else line[6:].split("#")[0]
+        try:
+            if "@" in b:
+                hp = b.split("@", 1)[1]
+            else:
+                hp = base64.b64decode(b + "=" * (-len(b) % 4)).decode("utf-8", "ignore").split("@")[1]
+            host = re.split(r"[/?]", hp)[0].rsplit(":", 1)[0]
+            if re.match(r"^\d+\.\d+\.\d+\.\d+$", host):
+                segs.add(".".join(host.split(".")[:3]))
+        except Exception:
+            continue
+    return len(segs)
+
+
 def check_one(url):
-    """返回 (url, ok, node_count, note, proto)。"""
+    """返回 (url, ok, node_count, note, proto, c_segments)。"""
     # README / 说明页不是订阅，即使里面含有节点示例链接也要排除
     if re.search(r"(README|readme|\.md|\.html?|\.rst)$", url, re.I):
-        return (url, False, 0, "说明文档，非订阅文件", "")
+        return (url, False, 0, "说明文档，非订阅文件", "", 0)
     text = fetch_text(url)
     if text is None:
-        return (url, False, 0, "拉取失败", "")
+        return (url, False, 0, "拉取失败", "", 0)
     proto = proto_of(text)
     n = count_nodes(text)
+    segs = ss_c_segments(text)
     if n > MAX_NODES:
-        return (url, False, n, "节点数超上限(%d>%d)，会撑爆 K2P 内存" % (n, MAX_NODES), proto)
+        return (url, False, n, "节点数超上限(%d>%d)，会撑爆 K2P 内存" % (n, MAX_NODES), proto, segs)
     if not looks_like_sub(text):
-        return (url, False, n, "节点数不足或格式不符", proto)
-    return (url, True, n, "ok", proto)
+        return (url, False, n, "节点数不足或格式不符", proto, segs)
+    return (url, True, n, "ok", proto, segs)
 
 
 def load_seeds():
@@ -294,7 +321,8 @@ def main():
         all_urls.append(u)
 
     # 3) 并发粗筛。hunter 已经验过内容，直接采信，省一轮拉取
-    results = [(u, True, h["nodes"], "hunter:%s" % str(h.get("site", ""))[:40], h.get("proto", ""))
+    results = [(u, True, h["nodes"], "hunter:%s" % str(h.get("site", ""))[:40],
+                h.get("proto", ""), h.get("segs", 0))
                for u, h in hunter_hits.items()]
     todo = [u for u in all_urls if u not in hunter_hits]
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -305,19 +333,19 @@ def main():
             except Exception:
                 pass
 
-    ok = [(u, n, p) for u, passed, n, note, p in results if passed]
-    # 排序：SS/SSR 优先（K2P 只吃这两种），同协议内按节点数降序。
-    # 否则 vmess 源动辄几百节点，会把真正能用的 SS 源挤出池子。
-    ok.sort(key=lambda x: (x[2] in ("ss", "ssr"), x[1]), reverse=True)
+    ok = [(u, n, p, s) for u, passed, n, note, p, s in results if passed]
+    # 排序：SS/SSR 优先（K2P 只吃这两种），再看 C 段多样性（防同一机场伪装多源），
+    # 最后看节点数。否则 vmess 源动辄几百节点，会把真正能用的 SS 源挤出池子。
+    ok.sort(key=lambda x: (x[2] in ("ss", "ssr"), x[3], x[1]), reverse=True)
 
     # 同源配额：单个源最多 MAX_PER_SOURCE 条
     picked, per = [], {}
-    for u, n, p in ok:
+    for u, n, p, s in ok:
         k = source_key(u)
         if per.get(k, 0) >= MAX_PER_SOURCE:
             continue
         per[k] = per.get(k, 0) + 1
-        picked.append((u, n, p))
+        picked.append((u, n, p, s))
         if len(picked) >= MAX_POOL:
             break
     ok = picked
@@ -334,8 +362,8 @@ def main():
 
     content = "# 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑\n"
     content += "# 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。\n"
-    content += "# 排序：SS/SSR 优先，其次其它协议；同一来源最多 %d 条。\n" % MAX_PER_SOURCE
-    for u, n, p in ok:
+    content += "# 排序：SS/SSR 优先，其次看 C 段多样性，最后看节点数；同一来源最多 %d 条。\n" % MAX_PER_SOURCE
+    for u, n, p, s in ok:
         content += u + "\n"
 
     # 先把上一版存为 .bak，再写新版
@@ -347,8 +375,8 @@ def main():
         f.write(content)
 
     print("[collect] 粗筛通过 %d 条，已写入 %s" % (len(ok), OUTPUT_FILE))
-    for u, n, p in ok[:12]:
-        print("  %3d 节点 %-8s %s" % (n, p or "-", u))
+    for u, n, p, s in ok[:12]:
+        print("  %3d 节点 %-8s C段%-3d %s" % (n, p or "-", s, u))
 
 
 if __name__ == "__main__":

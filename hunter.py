@@ -283,6 +283,37 @@ def looks_like_sub(text):
     return False, 0, ""
 
 
+def c_segments(text):
+    """统计 SS/SSR 节点分布在多少个不同 C 段（IP 前三段）。
+
+    用途：识别"一个机场换个名字卖好几家"的假多样性。
+    实测：clashnode 的 79 个 SS 里 69 个都在 202.50.253.x，
+    v2rayshare 更是 100% 同一段——两站其实是同一家货源。
+    """
+    body = text
+    if not NODE_RE.search(text):
+        d = try_b64(text)
+        if d:
+            body = d
+    segs = set()
+    for line in body.splitlines():
+        line = line.strip()
+        if not line.startswith(("ss://", "ssr://")):
+            continue
+        b = line[5:].split("#")[0] if line.startswith("ss://") else line[6:].split("#")[0]
+        try:
+            if "@" in b:
+                hp = b.split("@", 1)[1]
+            else:
+                hp = base64.b64decode(b + "=" * (-len(b) % 4)).decode("utf-8", "ignore").split("@")[1]
+            host = re.split(r"[/?]", hp)[0].rsplit(":", 1)[0]
+            if re.match(r"^\d+\.\d+\.\d+\.\d+$", host):
+                segs.add(".".join(host.split(".")[:3]))
+        except Exception:
+            continue
+    return len(segs)
+
+
 def verify(url, home_host=None):
     """试拉一个候选地址，确认它是订阅。
 
@@ -305,7 +336,7 @@ def verify(url, home_host=None):
     ok, n, proto = looks_like_sub(text)
     if not ok or n < MIN_NODES:
         return None
-    return {"url": url, "nodes": n, "proto": proto}
+    return {"url": url, "nodes": n, "proto": proto, "segs": c_segments(text)}
 
 
 # ---------------- 主流程 ----------------
@@ -394,10 +425,10 @@ def discover():
             r["article"] = art
             results.append(r)
 
-    results.sort(key=lambda x: -x["nodes"])
+    results.sort(key=lambda x: (-(x["proto"] in ("ss", "ssr")), -x.get("segs", 0), -x["nodes"]))
     print("[hunter] 通过验证 %d 个" % len(results))
     for r in results[:10]:
-        print("  %4d 节点 %-14s %s" % (r["nodes"], r["proto"], r["url"]))
+        print("  %4d 节点  %-9s C段%-3d %s" % (r["nodes"], r["proto"], r.get("segs", 0), r["url"]))
 
     try:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
