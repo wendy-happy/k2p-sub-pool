@@ -301,7 +301,7 @@ def main():
     ap.add_argument("--state", default="yt_seen.json")
     ap.add_argument("--debug", default="yt_debug.txt")
     ap.add_argument("--keep-hours", type=int, default=24)
-    ap.add_argument("--max-lines", type=int, default=60)
+    ap.add_argument("--max-lines", type=int, default=150)
     ap.add_argument("--push-every", type=int, default=1200,
                     help="长跑期间每隔多少秒把结果推回仓库（0=只在结束时推）")
     args = ap.parse_args()

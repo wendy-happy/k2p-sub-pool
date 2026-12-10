@@ -1,0 +1,82 @@
+name: YT live QR harvest
+
+# 每 15 分钟抓一次 YouTube 24h 直播间的二维码节点。
+# runner 是机房 IP，YouTube 会判定 "Sign in to confirm you're not a bot"，
+# 所以先按 proxy_pool.txt 起一个 ss 代理，再由它出站抓取。
+on:
+  schedule:
+    # GitHub 免费 cron 实测延迟可达数小时，甚至整天不触发。
+    # 所以不靠"高频短跑"，改成"低频长跑"：每 6 小时启动一次，一次连采 5.5 小时，
+    # 中途每 20 分钟把结果推回仓库，实际覆盖接近 24 小时不停。
+    - cron: "13 */6 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "yt_harvest.py"
+      - "proxy_pool.txt"
+      - ".github/workflows/yt.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yt-harvest
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shadowsocks-libev
+          python -m pip install -q --upgrade pip
+          python -m pip install -q yt-dlp zxing-cpp pillow imageio-ffmpeg
+
+      - name: Start proxy from pool
+        run: python start_proxy.py
+
+      - name: Verify YouTube via proxy
+        run: |
+          echo "yt-dlp: $(python -m yt_dlp --version)"
+          curl -s -o /dev/null -m 20 --socks5-hostname 127.0.0.1:1080 \
+            -w "youtube via proxy HTTP %{http_code}\n" https://www.youtube.com/
+
+      - name: Harvest
+        env:
+          YTPROXY: socks5h://127.0.0.1:1080
+        run: python yt_harvest.py --sec 19800 --interval 5 --push-every 1200 --max-lines 150 --out yt_nodes.txt
+
+      - name: Pack non-SS pool for router
+        run: python pack_xray.py yt_nodes.txt xray_pool.txt
+
+      - name: Show result
+        run: |
+          echo "--- 本次产出 ---"
+          head -30 yt_nodes.txt || true
+          echo "有效节点行数: $(grep -c '://' yt_nodes.txt || echo 0)"
+          echo "非SS兜底配置: $(grep -c '|' xray_pool.txt || echo 0)"
+          echo "--- 诊断 ---"
+          cat yt_debug.txt || true
+
+      - name: Commit and push
+        run: |
+          git config user.name  "yt-feeder-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add yt_nodes.txt yt_seen.json yt_debug.txt xray_pool.txt 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No change, skip commit."
+          else
+            git commit -m "yt: $(date -u +%Y-%m-%dT%H:%MZ) nodes=$(grep -c '://' yt_nodes.txt || echo 0)"
+            git push
+          fi
