@@ -57,11 +57,15 @@ jobs:
           YTPROXY: socks5h://127.0.0.1:1080
         run: python yt_harvest.py --sec 19800 --interval 5 --push-every 1200 --out yt_nodes.txt
 
+      - name: Pack non-SS pool for router
+        run: python pack_xray.py yt_nodes.txt xray_pool.txt
+
       - name: Show result
         run: |
           echo "--- 本次产出 ---"
           head -30 yt_nodes.txt || true
           echo "有效节点行数: $(grep -c '://' yt_nodes.txt || echo 0)"
+          echo "非SS兜底配置: $(grep -c '|' xray_pool.txt || echo 0)"
           echo "--- 诊断 ---"
           cat yt_debug.txt || true
 
@@ -69,7 +73,7 @@ jobs:
         run: |
           git config user.name  "yt-feeder-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add yt_nodes.txt yt_seen.json yt_debug.txt 2>/dev/null || true
+          git add yt_nodes.txt yt_seen.json yt_debug.txt xray_pool.txt 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No change, skip commit."
           else
