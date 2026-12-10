@@ -255,6 +255,43 @@ def load_prev(path, keep_hours=24):
     return rows
 
 
+def write_outputs(args, prev, fresh, rounds, seen):
+    """把本轮结果落盘；长跑期间会被反复调用，保证仓库里的数据始终新鲜"""
+    merged = [(ts, l) for ts, l in prev if l not in fresh]
+    merged += [(ts, l) for l, ts in fresh.items()]
+    merged.sort(key=lambda x: -x[0])
+    merged = merged[:args.max_lines]
+    with open(args.out, "w", encoding="utf-8", newline="\n") as w:
+        w.write("#github-actions harvest, %d lines, rounds=%d\n" % (len(merged), rounds))
+        for ts, l in merged:
+            w.write("#" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts)) + "\n")
+            w.write(l + "\n")
+    with open(args.debug, "w", encoding="utf-8", newline="\n") as w:
+        w.write("\n".join(DIAG[:120]) + "\n")
+    json.dump({"\x1f".join(str(x) for x in k) if isinstance(k, tuple) else k: v
+               for k, v in list(seen.items())[-4000:]},
+              open(args.state, "w", encoding="utf-8"), ensure_ascii=False)
+    return len(merged)
+
+
+def git_publish(msg):
+    """长跑中途把结果推回仓库，让路由随时能拉到最新（失败不致命，下次再试）"""
+    def run(*a):
+        return subprocess.run(a, capture_output=True).returncode
+    run("git", "add", "yt_nodes.txt", "yt_seen.json", "yt_debug.txt")
+    if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
+        return False
+    run("git", "config", "user.name", "yt-feeder-bot")
+    run("git", "config", "user.email", "bot@users.noreply.github.com")
+    if run("git", "commit", "-m", msg) != 0:
+        return False
+    if run("git", "push") != 0:
+        subprocess.run(["git", "pull", "--rebase", "--quiet",
+                        "--strategy-option=ours"], capture_output=True)
+        return run("git", "push") == 0
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--videos", default=",".join(DEFAULT_VIDEOS))
@@ -265,6 +302,8 @@ def main():
     ap.add_argument("--debug", default="yt_debug.txt")
     ap.add_argument("--keep-hours", type=int, default=24)
     ap.add_argument("--max-lines", type=int, default=60)
+    ap.add_argument("--push-every", type=int, default=1200,
+                    help="长跑期间每隔多少秒把结果推回仓库（0=只在结束时推）")
     args = ap.parse_args()
 
     seen = {}
@@ -296,6 +335,7 @@ def main():
     miss = {v: 0 for v in videos}
     rounds = 0
     last_why = {}
+    last_push = t0
 
     while time.time() - t0 < args.sec:
         rounds += 1
@@ -343,28 +383,22 @@ def main():
             print("[%s] r%d %-12s itag=%d frames=%d 新 %d why=%s" %
                   (time.strftime("%H:%M:%S"), rounds, vid, ITAGS[itag_idx[vid]],
                    nfr, got, why[:80]), flush=True)
+        # 长跑期间定期落盘并推回仓库：路由随时能拉到最新节点
+        if rounds % 3 == 0:
+            write_outputs(args, prev, fresh, rounds, seen)
+        if args.push_every and time.time() - last_push >= args.push_every and fresh:
+            n = write_outputs(args, prev, fresh, rounds, seen)
+            ok = git_publish("yt: %s periodic, nodes=%d, fresh=%d" %
+                             (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), n, len(fresh)))
+            last_push = time.time()
+            print("[%s] 中期发布 %s (%d 行)" %
+                  (time.strftime("%H:%M:%S"), "OK" if ok else "SKIP", n), flush=True)
+
         if time.time() - t0 + args.interval < args.sec:
             time.sleep(args.interval)
 
-    merged = [(ts, l) for ts, l in prev if l not in fresh]
-    merged += [(ts, l) for l, ts in fresh.items()]
-    merged.sort(key=lambda x: -x[0])
-    merged = merged[:args.max_lines]
-
-    with open(args.out, "w", encoding="utf-8", newline="\n") as w:
-        w.write("#github-actions harvest, %d lines, rounds=%d\n" % (len(merged), rounds))
-        for ts, l in merged:
-            w.write("#" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts)) + "\n")
-            w.write(l + "\n")
-
-    DIAG.append("# TOTAL fresh=%d kept=%d rounds=%d" % (len(fresh), len(merged), rounds))
-    with open(args.debug, "w", encoding="utf-8", newline="\n") as w:
-        w.write("\n".join(DIAG[:120]) + "\n")
-
-    json.dump({"\x1f".join(str(x) for x in k) if isinstance(k, tuple) else k: v
-               for k, v in list(seen.items())[-4000:]},
-              open(args.state, "w", encoding="utf-8"), ensure_ascii=False)
-    print("TOTAL 本轮新增 %d, 保留 %d, 总轮次 %d" % (len(fresh), len(merged), rounds))
+    total = write_outputs(args, prev, fresh, rounds, seen)
+    print("TOTAL 本轮新增 %d, 保留 %d, 总轮次 %d" % (len(fresh), total, rounds))
     return 0
 
 
