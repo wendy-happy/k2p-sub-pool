@@ -2,8 +2,8 @@
  "sources": {
   "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
    "grade": "S",
-   "passed": 20,
-   "tested": 20,
+   "passed": 24,
+   "tested": 24,
    "nets": 70,
    "total": 139,
    "zero_streak": 0,
@@ -11,8 +11,8 @@
   },
   "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml": {
    "grade": "S",
-   "passed": 20,
-   "tested": 20,
+   "passed": 24,
+   "tested": 24,
    "nets": 33,
    "total": 54,
    "zero_streak": 0,
@@ -36,9 +36,9 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6": {
+  "https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c": {
    "grade": "S",
-   "passed": 14,
+   "passed": 15,
    "tested": 16,
    "nets": 14,
    "total": 16,
@@ -77,23 +77,14 @@
    "passed": 2,
    "tested": 2,
    "nets": 1,
-   "total": 2,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub": {
-   "grade": "C",
-   "passed": 1,
-   "tested": 1,
-   "nets": 1,
-   "total": 1,
+   "total": 3,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num": {
    "grade": "D",
    "passed": 0,
-   "tested": 20,
+   "tested": 24,
    "nets": 35,
    "total": 127,
    "zero_streak": 2,
