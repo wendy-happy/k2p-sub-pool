@@ -1,6 +1,6 @@
 {
  "sources": {
-  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
+  "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
    "grade": "S",
    "passed": 20,
    "tested": 20,
@@ -24,6 +24,15 @@
    "tested": 20,
    "nets": 33,
    "total": 54,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
+   "grade": "S",
+   "passed": 23,
+   "tested": 24,
+   "nets": 70,
+   "total": 139,
    "zero_streak": 0,
    "status": "OK"
   },
