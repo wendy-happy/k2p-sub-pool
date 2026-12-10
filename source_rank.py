@@ -19,7 +19,7 @@ source_rank.py —— 免费订阅源「打分 / 分级 / 淘汰」+ 按等级�
   python3 source_rank.py --probe 12 # 每源只测 12 个（调试用）
   python3 source_rank.py --no-probe # 只拉取解析、不测速（快速看源规模）
 """
-import argparse, base64, json, os, re, shutil, ssl, subprocess, sys, tempfile, time
+import argparse, base64, hashlib, json, os, re, shutil, ssl, subprocess, sys, tempfile, time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit, parse_qs
@@ -372,7 +372,8 @@ def main():
                         continue
                     acct_cnt[ak] = acct_cnt.get(ak, 0) + 1
                     seen.add(key)
-                    lines.append("%s|%sK|%sms" % (n["raw"], int(n["kbps"]), n["ms"]))
+                    sid = hashlib.md5(item["url"].encode()).hexdigest()[:8]
+                    lines.append("%s|%sK|%sms|src=%s" % (n["raw"], int(n["kbps"]), n["ms"], sid))
                     quota_left -= 1
                     if quota_left <= 0:
                         break
@@ -380,7 +381,7 @@ def main():
     # 第五阶段：落盘
     with open(POOL_OUT, "w", encoding="utf-8") as f:
         f.write("# pool_nodes.txt —— 由 source_rank.py 自动生成，勿手改\n")
-        f.write("# 格式：ss://...|出口IP|实测速度K|延迟ms；按源等级 S>A>B>C 排序\n")
+        f.write("# 格式：ss://...|实测速度K|延迟ms|src=源指纹；按源等级 S>A>B>C 排序\n")
         for l in lines:
             f.write(l + "\n")
 
