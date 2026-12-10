@@ -1,0 +1,81 @@
+name: Source rank
+
+# 给免费订阅源打分：每个源抽样 SS 节点真机实测，按「通了的节点数」定级 S/A/B/C/D。
+# 高等级源进 sub_pool_ranked.txt（靠前）+ 分配更多节点进 pool_nodes.txt；
+# 连续 4 轮 0 通过的源写进 retired.txt 淘汰。
+#
+# 每 12 小时跑一次；也可在 Actions 页面手动触发（可指定每源抽样数）。
+
+on:
+  schedule:
+    - cron: "23 2,14 * * *"
+  workflow_dispatch:
+    inputs:
+      per_source:
+        description: "每源抽样测试数"
+        required: false
+        default: "20"
+  push:
+    paths:
+      - "source_rank.py"
+      - "sources.txt"
+      - ".github/workflows/source_rank.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: source-rank
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install xray
+        run: |
+          set -e
+          curl -sL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v1.8.24/Xray-linux-64.zip
+          unzip -o -q xray.zip xray
+          chmod +x xray
+          ./xray version | head -2
+          # curl 在 runner 上自带，确认一下
+          curl --version | head -1
+
+      - name: Run source rank
+        env:
+          PER: ${{ github.event.inputs.per_source }}
+        run: |
+          set -e
+          N="${PER:-20}"
+          python3 source_rank.py --xray ./xray --probe "$N" 2>&1 | tee rank.log
+          echo "::group::sources.json"
+          head -60 sources.json
+          echo "::endgroup::"
+          echo "节点池条数: $(grep -c '^ss://' pool_nodes.txt || echo 0)"
+
+      - name: Commit results
+        run: |
+          set -e
+          git config user.name  "rank-bot"
+          git config user.email "rank-bot@users.noreply.github.com"
+          git add sources.json sources.txt sub_pool_ranked.txt pool_nodes.txt retired.txt 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无变化，跳过提交"
+            exit 0
+          fi
+          git commit -m "rank: $(date -u '+%m-%d %H:%M') 源评级 + 节点池 $(grep -c '^ss://' pool_nodes.txt || echo 0) 条"
+          for i in 1 2 3; do
+            git push && break
+            echo "push 失败，rebase 重试 $i"
+            git pull --rebase -X ours origin main || true
+          done
