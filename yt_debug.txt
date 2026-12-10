@@ -63,3 +63,20 @@
 [18:05:39] r24 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: The page needs to be reloaded.
 [18:06:30] r24 bE0gcW3cbkc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] bE0gcW3cbkc: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
 [18:06:55] r24 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:07:27] r25 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: The page needs to be reloaded.
+[18:07:53] r25 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:08:42] r25 bE0gcW3cbkc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] bE0gcW3cbkc: The page needs to be reloaded.
+[18:09:07] r25 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: The page needs to be reloaded.
+[18:12:12] r27 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: The page needs to be reloaded.
+[18:14:21] r28 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:15:35] r28 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:16:29] r29 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: The page needs to be reloaded.
+[18:17:47] r29 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:21:23] r31 85KdjldI8pc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] 85KdjldI8pc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:22:11] r31 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: The page needs to be reloaded.
+[18:23:06] r32 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:23:32] r32 85KdjldI8pc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] 85KdjldI8pc: The page needs to be reloaded.
+[18:25:16] r33 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:26:28] r33 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:27:23] r34 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: The page needs to be reloaded.
+[18:28:40] r34 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: The page needs to be reloaded.
