@@ -9,24 +9,6 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml": {
-   "grade": "S",
-   "passed": 20,
-   "tested": 20,
-   "nets": 70,
-   "total": 139,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
-   "grade": "S",
-   "passed": 20,
-   "tested": 20,
-   "nets": 48,
-   "total": 69,
-   "zero_streak": 0,
-   "status": "OK"
-  },
   "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml": {
    "grade": "S",
    "passed": 20,
@@ -36,21 +18,21 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
+  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
    "grade": "S",
-   "passed": 18,
+   "passed": 17,
    "tested": 20,
-   "nets": 38,
-   "total": 58,
+   "nets": 48,
+   "total": 69,
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf": {
+  "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
    "grade": "S",
-   "passed": 15,
+   "passed": 17,
    "tested": 20,
-   "nets": 25,
-   "total": 46,
+   "nets": 38,
+   "total": 58,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -63,9 +45,18 @@
    "zero_streak": 0,
    "status": "OK"
   },
+  "https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf": {
+   "grade": "S",
+   "passed": 13,
+   "tested": 20,
+   "nets": 25,
+   "total": 46,
+   "zero_streak": 0,
+   "status": "OK"
+  },
   "https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c": {
    "grade": "S",
-   "passed": 14,
+   "passed": 12,
    "tested": 16,
    "nets": 14,
    "total": 16,
@@ -105,7 +96,7 @@
    "tested": 20,
    "nets": 35,
    "total": 127,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/freefq/free/master/v2": {
@@ -114,7 +105,7 @@
    "tested": 4,
    "nets": 3,
    "total": 5,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt": {
@@ -123,7 +114,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt": {
@@ -132,9 +123,9 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   }
  },
- "updated": "2026-12-10T14:03:34Z"
+ "updated": "2026-12-10T14:06:39Z"
 }
