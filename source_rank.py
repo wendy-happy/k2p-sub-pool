@@ -219,18 +219,30 @@ def test_batch(xray, nodes, base_port):
         time.sleep(2.5)                      # 等 inbound 起来
         def one(i):
             port = base_port + i
-            cmd = ["curl", "-s", "-o", "/dev/null", "-m", str(TIMEOUT),
-                   "--socks5-hostname", "127.0.0.1:%d" % port,
-                   "-w", "%{http_code} %{time_total} %{speed_download}",
+            base_url = "--socks5-hostname=127.0.0.1:%d" % port
+            # 第一步：能不能出网（204）
+            cmd = ["curl", "-s", "-o", os.devnull, "-m", str(TIMEOUT), base_url,
+                   "-w", "%{http_code} %{time_total}",
                    "https://www.gstatic.com/generate_204"]
             try:
                 out = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT + 4).stdout.strip()
-                code, t, sp = (out.split() + ["0", "0", "0"])[:3]
-                if code == "204":
-                    return (True, int(float(t) * 1000), float(sp) / 1024.0)
+                code, t = (out.split() + ["0", "0"])[:2]
+                if code != "204":
+                    return (False, 0, 0.0)
             except Exception:
-                pass
-            return (False, 0, 0.0)
+                return (False, 0, 0.0)
+            # 第二步：拉 200KB 量真实速度（204 的响应体是空的，测不出速度）
+            kbps = 0.0
+            try:
+                cmd2 = ["curl", "-s", "-o", os.devnull, "-m", str(TIMEOUT), base_url,
+                        "-w", "%{speed_download}",
+                        "https://speed.cloudflare.com/__down?bytes=200000"]
+                sp = subprocess.run(cmd2, capture_output=True, text=True,
+                                    timeout=TIMEOUT + 4).stdout.strip()
+                kbps = float(sp) / 1024.0
+            except Exception:
+                kbps = 0.0
+            return (True, int(float(t) * 1000), round(kbps, 1))
         with ThreadPoolExecutor(max_workers=min(CONCURRENCY, len(nodes))) as ex:
             res = list(ex.map(one, range(len(nodes))))
     finally:
@@ -340,6 +352,7 @@ def main():
 
     # 第四阶段：按等级配额汇总节点池
     lines, seen = [], set()
+    acct_cnt = {}
     if not a.no_probe:
         for g in ("S", "A", "B", "C"):
             quota_left = POOL_MAX - len(lines)
@@ -353,8 +366,13 @@ def main():
                     key = (n["host"], n["port"], n["password"])
                     if key in seen or not n.get("raw"):
                         continue
+                    # 同一账号（同密码）最多进 3 个：否则池子又变成"一家机场的很多门牌"
+                    ak = (n["method"], n["password"])
+                    if acct_cnt.get(ak, 0) >= 3:
+                        continue
+                    acct_cnt[ak] = acct_cnt.get(ak, 0) + 1
                     seen.add(key)
-                    lines.append("%s#%s|%sK|%sms" % (n["raw"], n["host"], int(n["kbps"]), n["ms"]))
+                    lines.append("%s|%sK|%sms" % (n["raw"], int(n["kbps"]), n["ms"]))
                     quota_left -= 1
                     if quota_left <= 0:
                         break
