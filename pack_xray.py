@@ -54,6 +54,11 @@ def main():
         seen.add((h, p))
         b = base64.b64encode(json.dumps(rescue_cfg(ob), separators=(",", ":")).encode()).decode()
         rows.append("%s|%s|%s|%s" % (proto, h, p, b))
+    # 实测存活率：trojan > vmess > vless（vless 大量是 reality/xhttp 已被跳过）。
+    # 路由每次只测一批，把它们排前面能更快摸到能用的。
+    order = {"trojan": 0, "vmess": 1, "vless": 2}
+    rows.sort(key=lambda r: order.get(r.split("|", 1)[0], 9))
+
     with open(out, "w", encoding="utf-8", newline="\n") as w:
         w.write("# xray rescue pool, %d nodes, generated %s\n" % (len(rows), __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime())))
         for r in rows:
