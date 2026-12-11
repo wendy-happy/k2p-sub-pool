@@ -295,18 +295,28 @@ jobs:
               return None
 
           rows=[]
+          _bad=0
           for line in open('attr_all.txt',encoding='utf-8'):
               line=line.rstrip('\n')
               if not line: continue
-              prio_s,l=line.split('\t',1)
-              b=build(l)
+              try:
+                  prio_s,l=line.split('\t',1)
+              except ValueError:
+                  continue
+              # 一行坏数据不能掀翻整包：实测新源里有 IPv6 形态（[v6]:port）的链接，
+              # urlsplit 直接抛 ValueError("Invalid IPv6 URL")，整个 workflow 就挂在这一步。
+              try:
+                  b=build(l)
+              except Exception:
+                  _bad+=1
+                  continue
               if not b: continue
               host,ob,port,tls=b
               if bad(host): continue
               st=ob.get('streamSettings',{}); net=st.get('network','tcp')
               tier=0 if (net in('ws','grpc') and tls and (port in CDP or not is_ip(host))) else (1 if tls else 2)
               rows.append({'prio':int(prio_s),'host':host,'port':port,'ob':ob,'url':l,'net':net,'tls':tls,'tier':tier})
-          print('可生成',len(rows))
+          print('可生成',len(rows),'解析异常跳过',_bad)
           mode=sys.argv[1] if len(sys.argv)>1 else 'hosts'
           if mode=='hosts':
               hosts=sorted({r['host'] for r in rows if not is_ip(r['host'])})
