@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "17 19 * * *" # UTC 19:17 = 北京 03:17
   workflow_dispatch:
+  # 改这个文件本身就跑一次：方便推上去立刻验证产出，不用等到凌晨
+  push:
+    paths:
+      - ".github/workflows/sweep.yml"
 
 permissions:
   contents: write
