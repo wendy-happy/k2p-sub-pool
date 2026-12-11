@@ -1,0 +1,495 @@
+name: Sweep batch builder (self-contained)
+
+# 每天北京 03:17 生成「全量深扫批次包」，供路由器下载后自己跑真直连拨测。
+# 自包含：所有生成脚本由本 workflow 现场写出，仓库里只需要这一个文件。
+# 产出：sweep/batch.tgz（约 141 批 Xray 配置 + url2slot 映射）、sweep/meta.txt
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # UTC 19:17 = 北京 03:17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Materialize generator scripts
+        run: |
+          mkdir -p sweep cand batch
+          cat > sweep/sources.txt <<'SRCEOF'
+          https://raw.githubusercontent.com/barry-far/V2ray-Configs/main/All_Configs_Sub.txt
+          https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.txt
+          https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
+          https://raw.githubusercontent.com/aiboboxx/v2rayfree/main/v2
+          https://raw.githubusercontent.com/mfuu/v2ray/master/v2ray
+          https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt
+          https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+          https://raw.githubusercontent.com/vveg26/get_proxy/main/dist/v2ray.config.txt
+          https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
+          https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt
+          https://raw.githubusercontent.com/freefq/free/master/v2
+          https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
+          https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/All_Configs_Sub.txt
+          https://raw.githubusercontent.com/soroushmirzaei/telegram-configs-collector/main/splitted/mixed
+          SRCEOF
+          cat > sweep/fetch_attr.py <<'PYEOF_FETCH_ATTR'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """云端：拉公开订阅源 → 打分 → attr_all.txt
+
+          为什么必须在云端做：候选 6000+，路由器 MIPS 单核解析/转配置要几十分钟，
+          而 GitHub Actions 上只要几秒。路由器只保留它不可替代的能力——真直连拨测。
+          """
+          import base64
+          import concurrent.futures as cf
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          SRC = 'sweep/sources.txt'
+          OUT = 'attr_all.txt'
+          UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+
+
+          def load_sources():
+              rows = []
+              for line in open(SRC, encoding='utf-8'):
+                  line = line.strip()
+                  if not line or line.startswith('#'):
+                      continue
+                  rows.append(line)
+              return rows
+
+
+          def fetch(idx_url):
+              idx, url = idx_url
+              try:
+                  req = urllib.request.Request(url, headers=UA)
+                  data = urllib.request.urlopen(req, timeout=30).read()
+                  if len(data) < 200:
+                      return idx, 0
+                  os.makedirs('cand', exist_ok=True)
+                  open('cand/s%d.txt' % idx, 'wb').write(data)
+                  return idx, len(data)
+              except Exception as e:
+                  print('  source %d fail: %s' % (idx, e))
+                  return idx, 0
+
+
+          def decode_text(raw):
+              """订阅可能是明文也可能是整段 base64，两种都试"""
+              if b'://' in raw:
+                  return raw.decode('utf-8', 'ignore')
+              try:
+                  dec = base64.b64decode(re.sub(rb'\s', b'', raw) + b'==')
+                  if b'://' in dec:
+                      return dec.decode('utf-8', 'ignore')
+              except Exception:
+                  pass
+              return ''
+
+
+          def main():
+              srcs = load_sources()
+              print('源 %d 个' % len(srcs))
+              got = {}
+              with cf.ThreadPoolExecutor(max_workers=8) as ex:
+                  for idx, n in ex.map(fetch, list(enumerate(srcs, 1))):
+                      got[idx] = n
+                      print('  s%-2d %8d bytes' % (idx, n))
+
+              # 可信度：发布方自己会做存活检测的源优先（barry-far / mahdibland / NoMoreWalls）
+              # prio 只影响实测顺序，不影响是否被测；所有候选最终都会上机。
+              PRIO = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8}
+              best = {}
+              for idx in range(1, len(srcs) + 1):
+                  p = PRIO.get(idx, 8)
+                  f = 'cand/s%d.txt' % idx
+                  if not os.path.exists(f):
+                      continue
+                  txt = decode_text(open(f, 'rb').read())
+                  for ln in txt.splitlines():
+                      ln = ln.strip()
+                      if '://' not in ln:
+                          continue
+                      sc = ln.split('://', 1)[0].lower()
+                      if sc not in ('ss', 'vless', 'vmess', 'trojan'):
+                          continue
+                      if ln not in best or p < best[ln]:
+                          best[ln] = p
+
+              print('去重后候选 %d' % len(best))
+              with open(OUT, 'w', encoding='utf-8') as w:
+                  for u, p in best.items():
+                      w.write('%d\t%s\n' % (p, u))
+              print('写出 %s' % OUT)
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF_FETCH_ATTR
+          cat > sweep/resolve.py <<'PYEOF_RESOLVE'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """云端：域名 → IP 映射（hostmap.tsv）
+
+          gen2.py 用它区分「入口是 Cloudflare 前置」还是「源站 IP」，
+          决定实测顺序——CF 前置在国内时通时不通，放到后面测。
+          解析失败留空行（表示 NXDOMAIN，基本等于废链），gen2 会排到最后。
+          """
+          import concurrent.futures as cf
+          import socket
+          import sys
+
+          IN = 'hosts.txt'
+          OUT = 'hostmap.tsv'
+
+
+          def resolve(h):
+              try:
+                  ips = sorted({ai[4][0] for ai in socket.getaddrinfo(h, None)})
+                  return h, ','.join(ips)
+              except Exception:
+                  return h, ''
+
+
+          def main():
+              hosts = [l.strip() for l in open(IN, encoding='utf-8') if l.strip()]
+              print('待解析 %d' % len(hosts))
+              ok = 0
+              with open(OUT, 'w', encoding='utf-8') as w, cf.ThreadPoolExecutor(max_workers=80) as ex:
+                  for h, ips in ex.map(resolve, hosts):
+                      if ips:
+                          ok += 1
+                      w.write('%s\t%s\n' % (h, ips))
+              print('解析成功 %d / %d，死域名 %d' % (ok, len(hosts), len(hosts) - ok))
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF_RESOLVE
+          cat > sweep/gen2.py <<'PYEOF_GEN2'
+          import json,base64,re,urllib.parse,os,glob,sys
+          CDP={443,8443,2053,2083,2087,2096,8880,80,8080}
+          SS_OK={'aes-256-gcm','aes-192-gcm','aes-128-gcm','aes-256-cfb','aes-192-cfb','aes-128-cfb',
+                 'chacha20-ietf-poly1305','xchacha20-ietf-poly1305','chacha20-ietf','chacha20',
+                 'none','plain'}
+          def is_ip(h): return bool(re.fullmatch(r'[\d.]+',h or ''))
+          def bad(h): return (not h) or ('/' in h) or (':' in h) or (h in ('localhost','127.0.0.1'))
+          # Xray 1.4.2 对 vmess/vless 的 id 要求是标准 UUID(hex)。
+          # 订阅源里混着 "xxxxxx"、"your-uuid" 这类占位符，会让整个配置文件加载失败
+          # （报 encoding/hex: invalid byte），一条坏节点带崩整批 40 个。
+          _UUID = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+          def uuid_ok(u): return bool(_UUID.match(u or ''))
+          def vmess_d(l):
+              b=l[8:]; b+='='*(-len(b)%4)
+              try: return json.loads(base64.b64decode(b).decode('utf-8','ignore'))
+              except Exception: return None
+          def ss_parse(l):
+              body=l[5:].split('#')[0]
+              if '@' in body:
+                  u,hp=body.split('@',1)
+                  try: cred=base64.b64decode(u+'='*(-len(u)%4)).decode('utf-8','ignore')
+                  except Exception: cred=''
+              else:
+                  try: dec=base64.b64decode(body+'='*(-len(body)%4)).decode('utf-8','ignore')
+                  except Exception: return None
+                  if '@' not in dec: return None
+                  cred,hp=dec.split('@',1)
+              if ':' not in cred or ':' not in hp: return None
+              method,pw=cred.split(':',1)
+              hp=hp.split('?')[0]
+              try: host,port=hp.rsplit(':',1)
+              except ValueError: return None
+              if not port.isdigit(): return None
+              return host,int(port),method,pw
+          def build(l):
+              sc=l.split('://',1)[0]
+              if sc=='vmess':
+                  d=vmess_d(l)
+                  if not d: return None
+                  net=d.get('net','tcp'); tls=d.get('tls','')
+                  if net not in ('tcp','ws','grpc'): return None
+                  host=str(d.get('add',''))
+                  try: port=int(d.get('port',0))
+                  except: return None
+                  if not host or not port: return None
+                  sni=d.get('sni') or d.get('host') or ''
+                  ob={"protocol":"vmess","settings":{"vnext":[{"address":host,"port":port,"users":[{"id":d.get('id',''),"alterId":int(d.get('aid',0) or 0),"security":d.get('scy') or 'auto'}]}]}}
+                  if not uuid_ok(d.get('id','')): return None
+                  ss={"network":net}
+                  if tls: ss["security"]="tls"; ss["tlsSettings"]={"serverName":sni or host,"allowInsecure":True}
+                  if net=='ws': ss["wsSettings"]={"path":d.get('path') or '/','headers':{"Host":d.get('host') or sni or host}}
+                  if net=='grpc': ss["grpcSettings"]={"serviceName":d.get('path') or ''}
+                  ob["streamSettings"]=ss
+                  return host,ob,port,bool(tls)
+              if sc=='vless':
+                  u=urllib.parse.urlsplit(l); q=dict(urllib.parse.parse_qsl(u.query))
+                  net=q.get('type','tcp'); sec=q.get('security','none')
+                  if net not in ('tcp','ws','grpc') or sec=='reality': return None
+                  host=u.hostname or ''; port=u.port or 443
+                  sni=q.get('sni') or q.get('host') or ''
+                  user={"id":urllib.parse.unquote(u.username or ''),"encryption":"none"}
+                  if not uuid_ok(user["id"]): return None
+                  # 注意：Xray 1.4.2 不支持 flow=xtls-rprx-vision，带该字段整批配置加载失败。
+                  # 直接丢弃 flow（服务端通常兼容普通 vless；个别不兼容只死该节点，不连坐整批）。
+                  ob={"protocol":"vless","settings":{"vnext":[{"address":host,"port":port,"users":[user]}]}}
+                  ss={"network":net}
+                  if sec=='tls': ss["security"]="tls"; ss["tlsSettings"]={"serverName":sni or host,"allowInsecure":True}
+                  if net=='ws': ss["wsSettings"]={"path":urllib.parse.unquote(q.get('path') or '/'),'headers':{"Host":q.get('host') or sni or host}}
+                  if net=='grpc': ss["grpcSettings"]={"serviceName":q.get('serviceName') or ''}
+                  ob["streamSettings"]=ss
+                  return host,ob,port,sec=='tls'
+              if sc=='trojan':
+                  u=urllib.parse.urlsplit(l); q=dict(urllib.parse.parse_qsl(u.query))
+                  net=q.get('type','tcp')
+                  if net not in ('tcp','ws','grpc'): return None
+                  host=u.hostname or ''; port=u.port or 443
+                  ob={"protocol":"trojan","settings":{"servers":[{"address":host,"port":port,"password":urllib.parse.unquote(u.username or '')}]}}
+                  ss={"network":net,"security":"tls","tlsSettings":{"serverName":q.get('sni') or q.get('host') or host,"allowInsecure":True}}
+                  if net=='ws': ss["wsSettings"]={"path":q.get('path') or '/','headers':{"Host":q.get('host') or host}}
+                  ob["streamSettings"]=ss
+                  return host,ob,port,True
+              if sc=='ss':
+                  p=ss_parse(l)
+                  if not p: return None
+                  host,port,method,pw=p
+                  # 1.4.2 不认识的 cipher 会让整批配置加载失败，必须在生成阶段就剔掉
+                  if method not in SS_OK: return None
+                  ob={"protocol":"shadowsocks","settings":{"servers":[{"address":host,"port":port,"method":method,"password":pw}]}}
+                  return host,ob,port,False
+              return None
+
+          rows=[]
+          for line in open('attr_all.txt',encoding='utf-8'):
+              line=line.rstrip('\n')
+              if not line: continue
+              prio_s,l=line.split('\t',1)
+              b=build(l)
+              if not b: continue
+              host,ob,port,tls=b
+              if bad(host): continue
+              st=ob.get('streamSettings',{}); net=st.get('network','tcp')
+              tier=0 if (net in('ws','grpc') and tls and (port in CDP or not is_ip(host))) else (1 if tls else 2)
+              rows.append({'prio':int(prio_s),'host':host,'port':port,'ob':ob,'url':l,'net':net,'tls':tls,'tier':tier})
+          print('可生成',len(rows))
+          mode=sys.argv[1] if len(sys.argv)>1 else 'hosts'
+          if mode=='hosts':
+              hosts=sorted({r['host'] for r in rows if not is_ip(r['host'])})
+              open('hosts.txt','w',encoding='utf-8').write('\n'.join(hosts)+'\n')
+              print('待解析域名',len(hosts))
+              sys.exit()
+          # mode=batches
+          hostmap={}
+          for line in open('hostmap.tsv',encoding='utf-8'):
+              p=line.rstrip('\n').split('\t')
+              if len(p)>=2: hostmap[p[0]]=[x for x in p[1].split(',') if x]
+          CF=re.compile(r'^(104\.(1[6-9]|2[0-9]|3[01])\.|172\.6[4-9]\.|172\.7[01]\.|188\.114\.|162\.159\.|173\.245\.|103\.2[12]\.|103\.31\.|141\.101\.|108\.162\.|190\.93\.|197\.234\.|198\.41\.|131\.0\.72\.)')
+          def cls(r):
+              h=r['host']
+              if is_ip(h): return (2,0)
+              ips=hostmap.get(h)
+              if not ips: return (3,0)   # NXDOMAIN → 最后
+              return (0,1) if any(CF.match(i) for i in ips) else (1,0)
+          for r in rows: r['cls']=cls(r)
+          rows.sort(key=lambda r:(r['cls'][0], r['prio'], r['tier'], r['cls'][1]))
+          import collections
+          print(collections.Counter(r['cls'][0] for r in rows))
+          os.makedirs('batch',exist_ok=True)
+          for f in glob.glob('batch/*'): os.remove(f)
+          B=40;n=0;idx=0
+          for i in range(0,len(rows),B):
+              grp=rows[i:i+B]; n+=1
+              inb=[];outb=[];rules=[];mp=[]
+              for j,r in enumerate(grp):
+                  idx+=1
+                  tag="o%d"%j; itag="i%d"%j; p=15000+j
+                  inb.append({"tag":itag,"listen":"127.0.0.1","port":p,"protocol":"socks","settings":{"auth":"noauth","udp":False}})
+                  o=dict(r['ob']); o["tag"]=tag; outb.append(o)
+                  rules.append({"type":"field","inboundTag":[itag],"outboundTag":tag})
+                  mp.append("%d\t%d\t%s\t%d\t%s"%(p,idx,r['host'],r['port'],r['url']))
+              cfg={"log":{"loglevel":"none"},"inbounds":inb,"outbounds":outb+[{"protocol":"freedom","tag":"direct"}],"routing":{"rules":rules}}
+              open('batch/b%03d.json'%n,'w',encoding='utf-8').write(json.dumps(cfg,separators=(',',':')))
+              open('batch/b%03d.map'%n,'w',encoding='utf-8').write('\n'.join(mp)+'\n')
+          print('批次数',n)
+          PYEOF_GEN2
+          cat > sweep/mkurl2slot.py <<'PYEOF_MKURL2SLOT'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """云端：节点链接 → SSR Plus 槽位 JSON 映射（url2slot.jsonl）
+
+          为什么放云端做：路由器上要解析 vmess 的 base64-JSON、拼协议字段，
+          BusyBox 的 sed 很容易踩引号/转义坑（实测把 12 个槽位写成空值）。
+          云端 Python 一次算好，路由器只做「查表 + 写 dbus」，零解析风险。
+
+          输出每行：<原始链接>\t<槽位JSON>
+          只收录能进槽位的类型：
+            ss      → type=ss      （ss-redir 跑）
+            vmess   → type=v2ray   （xray 跑，已实测可接管 1080 透明代理）
+            vless/trojan → 不收录（genxrayconfig 写死 flow、trojan-gfw 实测不通）
+          """
+          import base64
+          import glob
+          import json
+          import sys
+          import urllib.parse
+
+          SS_OK = {'aes-256-gcm', 'aes-192-gcm', 'aes-128-gcm', 'aes-256-cfb', 'aes-192-cfb',
+                   'aes-128-cfb', 'chacha20-ietf-poly1305', 'xchacha20-ietf-poly1305',
+                   'chacha20-ietf', 'chacha20', 'rc4-md5', 'none', 'plain'}
+
+
+          def ss_parse(url):
+              body = url[5:].split('#')[0]
+              if '@' in body:
+                  u, hp = body.split('@', 1)
+                  try:
+                      cred = base64.b64decode(u + '=' * (-len(u) % 4)).decode('utf-8', 'ignore')
+                  except Exception:
+                      return None
+              else:
+                  try:
+                      dec = base64.b64decode(body + '=' * (-len(body) % 4)).decode('utf-8', 'ignore')
+                  except Exception:
+                      return None
+                  if '@' not in dec:
+                      return None
+                  cred, hp = dec.split('@', 1)
+              if ':' not in cred or ':' not in hp:
+                  return None
+              method, pw = cred.split(':', 1)
+              hp = hp.split('/')[0].split('?')[0]
+              if ':' not in hp:
+                  return None
+              host, port = hp.rsplit(':', 1)
+              if not port.isdigit():
+                  return None
+              return host, int(port), method, pw
+
+
+          def slot_of(url):
+              if url.startswith('vmess://'):
+                  b = url[8:]
+                  b += '=' * (-len(b) % 4)
+                  try:
+                      d = json.loads(base64.b64decode(b).decode('utf-8', 'ignore'))
+                  except Exception:
+                      return None
+                  net = d.get('net') or 'tcp'
+                  if net not in ('ws', 'tcp', 'grpc'):
+                      return None
+                  if not d.get('add') or not d.get('id'):
+                      return None
+                  js = {
+                      'type': 'v2ray',
+                      'server': d.get('add'),
+                      'server_port': str(d.get('port')),
+                      'vmess_id': d.get('id'),
+                      'alter_id': str(d.get('aid', 0)),
+                      'security': d.get('scy') or 'auto',
+                      'transport': net,
+                      'tls': '1' if d.get('tls') == 'tls' else '0',
+                      'tls_host': d.get('sni') or d.get('host') or '',
+                      'insecure': '1',
+                      'fast_open': '0',
+                      'local_port': 1234,
+                  }
+                  if net == 'ws':
+                      js['ws_path'] = d.get('path') or '/'
+                      js['ws_host'] = d.get('host') or d.get('sni') or ''
+                  return js
+
+              if url.startswith('ss://'):
+                  p = ss_parse(url)
+                  if not p:
+                      return None
+                  host, port, method, pw = p
+                  if method not in SS_OK:
+                      return None
+                  return {
+                      'type': 'ss',
+                      'server': host,
+                      'server_port': str(port),
+                      'password': pw,
+                      'encrypt_method_ss': method,
+                      'local_port': 1234,
+                  }
+              return None
+
+
+          def main():
+              urls = []
+              seen = set()
+              for f in sorted(glob.glob('batch/*.map')):
+                  for line in open(f, encoding='utf-8'):
+                      parts = line.rstrip('\n').split('\t')
+                      if len(parts) < 5:
+                          continue
+                      u = parts[4]
+                      if u in seen:
+                          continue
+                      seen.add(u)
+                      urls.append(u)
+
+              n = 0
+              with open('url2slot.jsonl', 'w', encoding='utf-8', newline='\n') as w:
+                  for u in urls:
+                      js = slot_of(u)
+                      if not js:
+                          continue
+                      w.write('%s\t%s\n' % (u, json.dumps(js, separators=(',', ':'), ensure_ascii=False)))
+                      n += 1
+              print('url2slot: %d / %d 条可进槽位' % (n, len(urls)))
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF_MKURL2SLOT
+
+      - name: Fetch public sources and score
+        run: python sweep/fetch_attr.py
+
+      - name: Extract hosts needing DNS
+        run: python sweep/gen2.py hosts
+
+      - name: Resolve hosts
+        run: python sweep/resolve.py
+
+      - name: Generate batches
+        run: python sweep/gen2.py batches
+
+      - name: Build url -> slot map
+        run: python sweep/mkurl2slot.py
+
+      - name: Pack and report
+        run: |
+          tar czf sweep/batch.tgz batch url2slot.jsonl
+          printf 'batches=%s\nurls=%s\ntime=%s\nsize=%s\n' \
+            "$(ls batch/*.json 2>/dev/null | wc -l)" \
+            "$(wc -l < url2slot.jsonl)" \
+            "$(date -u +%FT%TZ)" \
+            "$(wc -c < sweep/batch.tgz)" > sweep/meta.txt
+          cat sweep/meta.txt
+
+      - name: Commit package
+        run: |
+          git config user.name "sweep-bot"
+          git config user.email "sweep-bot@users.noreply.github.com"
+          git add sweep/batch.tgz sweep/meta.txt
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore: sweep batch $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
