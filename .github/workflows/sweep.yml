@@ -308,9 +308,25 @@ jobs:
               if not ips: return (3,0)   # NXDOMAIN → 最后
               return (0,1) if any(CF.match(i) for i in ips) else (1,0)
           for r in rows: r['cls']=cls(r)
-          rows.sort(key=lambda r:(r['cls'][0], r['prio'], r['tier'], r['cls'][1]))
           import collections
-          print(collections.Counter(r['cls'][0] for r in rows))
+          print('分类',dict(collections.Counter(r['cls'][0] for r in rows)))
+          _nx=[r for r in rows if r['cls'][0]==3]
+          _g={}
+          for r in rows:
+              if r['cls'][0]==3: continue
+              _g.setdefault(r['cls'][0],[]).append(r)
+          for _k in _g: _g[_k].sort(key=lambda r:(r['prio'],r['tier'],r['cls'][1]))
+          _k=sorted(_g)
+          _it={k:iter(v) for k,v in _g.items()}
+          rows=[]
+          _live=set(_k)
+          while _live:
+              for k in _k:
+                  if k not in _live: continue
+                  try: rows.append(next(_it[k]))
+                  except StopIteration: _live.discard(k)
+          rows.extend(_nx)
+          print('交错排序完成',len(rows),'NX尾随',len(_nx))
           os.makedirs('batch',exist_ok=True)
           for f in glob.glob('batch/*'): os.remove(f)
           B=40;n=0;idx=0
