@@ -1,3 +1,4 @@
+# sources.txt —— 唯一真相源，由 discover.py 自动维护
 https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
 https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
@@ -21,3 +22,4 @@ https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
 https://raw.githubusercontent.com/V2HUBIR/V2HUBIR-Free-V2Ray-Configs-free-Sub/main/sub.txt
 https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt
+https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt
