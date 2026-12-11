@@ -31,20 +31,20 @@ jobs:
         run: |
           mkdir -p sweep cand batch
           cat > sweep/sources.txt <<'SRCEOF'
-          https://raw.githubusercontent.com/barry-far/V2ray-Configs/main/All_Configs_Sub.txt
+          https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt
           https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.txt
           https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
-          https://raw.githubusercontent.com/aiboboxx/v2rayfree/main/v2
-          https://raw.githubusercontent.com/mfuu/v2ray/master/v2ray
+          https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
+          https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub
           https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt
           https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
-          https://raw.githubusercontent.com/vveg26/get_proxy/main/dist/v2ray.config.txt
+          https://raw.githubusercontent.com/ts-sf/fly/main/v2
           https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
           https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt
           https://raw.githubusercontent.com/freefq/free/master/v2
           https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
-          https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/All_Configs_Sub.txt
-          https://raw.githubusercontent.com/soroushmirzaei/telegram-configs-collector/main/splitted/mixed
+          https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
+          https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt
           https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt
           SRCEOF
           cat > sweep/fetch_attr.py <<'PYEOF_FETCH_ATTR'
