@@ -514,23 +514,28 @@ jobs:
           cat > sweep/discover.py <<'PYEOF_DISCOVER'
           #!/usr/bin/env python3
           # -*- coding: utf-8 -*-
-          """云端：订阅源自愈（死源剔除 + 自动搜新源）
+          """云端：订阅源自愈（体检 + 新鲜度淘汰 + 自动补位）
 
-          为什么需要它：sources.txt 是静态列表，源站改名/删库返 404 后，
-          云端只会安静地记 0 字节，不会自己找替补。这个脚本补上这一环。
+          三条判据，依次执行：
+            1. 拉不动（连续 2 轮）       -> 剔
+            2. 拉得动但节点不变（>=2 天） -> 沉到清单末尾，失去优先级，等删
+            3. 沉底后仍不变（>=4 天）     -> 删，记 retired；空出的位子立刻搜新源补上
 
-          设计原则（重要）：
-            - 任何异常都不阻断主流程。崩了就沿用原列表，宁可少源也不能没包。
-            - 核心源（barry-far / mahdibland / NoMoreWalls）永不自动剔除，只告警。
-            - 连续 FAIL_DROP 轮失败才剔，避免网络抖动误杀。
-            - 新源必须实测能拉到 >=MIN_HIT 条协议链接才收，防止垃圾源稀释批次。
-            - 源数维持 MAX_SRC 上限，不无脑膨胀（批次变长会拖垮 5 天一轮的节奏）。
+          为什么要有判据 2：一个源能返回 200 不代表它还活着。很多库彻底停更后
+          文件一直挂在 CDN 上，内容几年不变，照样"拉得到"。这种源只会稀释批次、
+          占掉本该给新源的位子，必须靠内容指纹才能识别出来。
+
+          指纹口径：解码后提取所有 uri，去重排序再 hash。
+            - 只改顺序 / 加注释 / 改换行  -> 指纹不变（这是对的，节点没变）
+            - 增删任意一条节点            -> 指纹变化（算更新）
           """
           import base64
           import concurrent.futures as cf
+          import hashlib
           import json
           import os
           import re
+          import time
           import urllib.parse
           import urllib.request
 
@@ -539,14 +544,21 @@ jobs:
               'User-Agent': 'Mozilla/5.0 (compatible; k2p-sweep/1.0)',
               'Accept': 'application/vnd.github+json',
           }
-          MAX_SRC = 24
-          FAIL_DROP = 2
-          MIN_HIT = 40
-          MAX_BYTES = 4 * 1024 * 1024
+
+          MAX_SRC = 24       # 源数上限。已满就不再搜新源，避免批次无限变长
+          FAIL_DROP = 2      # 连续这么多轮拉不动才剔（防网络抖动）
+          MIN_HIT = 40       # 新源准入：优先要这种量级的
+          MIN_HIT_FLOOR = 15 # 降级门槛：好源补不满时用这个兜底，总比清单净减强
+          STALE_DAYS = 2     # 节点超过这么多天没变 -> 沉底
+          DROP_DAYS = 4      # 沉底后累计这么多天没变 -> 删除
+          BLACK_DAYS = 7     # 删掉的源这么多天内不许被重新搜进来（防删了又加的抖动）
+
+          SRC = 'sources.txt'
           HEALTH = 'sweep/src_health.tsv'
+          FRESH = 'sweep/src_fresh.tsv'
           RETIRED = 'sweep/src_retired.txt'
 
-          # 这三家自己就在抓上百个上游源，是最稳的骨架，不能因为一次抖动就剔掉
+          # 这三家自己就在抓上百个上游源，是骨架。允许沉底，但不许自动删
           CORE = ('barry-far/', 'mahdibland/', 'peasoft/NoMoreWalls')
 
           QUERIES = [
@@ -563,10 +575,10 @@ jobs:
               'dist/v2ray.config.txt', 'splitted/mixed', 'Long_term_subscription_num',
           ]
           BRANCHES = ('main', 'master', 'dev')
-          PROTO = re.compile(rb'(?:ss|vmess|vless|trojan)://')
+          URI = re.compile(r'[a-z0-9]+://')
 
 
-          def http(url, timeout=25, cap=MAX_BYTES):
+          def http(url, timeout=25, cap=4 * 1024 * 1024):
               h = dict(UA)
               if 'api.github.com' in url and TOKEN:
                   h['Authorization'] = 'Bearer ' + TOKEN
@@ -575,60 +587,106 @@ jobs:
                   return r.read(cap)
 
 
-          def decode(raw):
+          def decode(raw_text_bytes):
               """订阅可能是明文也可能是整段 base64"""
-              if b'://' in raw:
-                  return raw
+              if b'://' in raw_text_bytes:
+                  return raw_text_bytes
               try:
-                  d = base64.b64decode(re.sub(rb'\s', b'', raw) + b'==')
-                  return d if b'://' in d else raw
+                  d = base64.b64decode(re.sub(rb'\s', b'', raw_text_bytes) + b'==')
+                  return d if b'://' in d else raw_text_bytes
               except Exception:
-                  return raw
+                  return raw_text_bytes
 
 
-          def probe(url, min_hit=5):
-              """返回 (协议链接条数, 错误说明)。条数为 0 表示不可用。
+          def uri_set(text_bytes):
+              """提取所有 uri 去重。返回 set"""
+              out = set()
+              for ln in text_bytes.decode('utf-8', 'ignore').splitlines():
+                  ln = ln.strip()
+                  if not ln or '://' not in ln:
+                      continue
+                  m = URI.match(ln)
+                  if m and m.group(0)[:-3] in ('ss', 'vmess', 'vless', 'trojan', 'hysteria', 'hy2', 'tuic'):
+                      out.add(ln)
+              return out
+
+
+          def fetch_one(url, min_hit=5):
+              """返回 (节点数, 错误说明, 指纹)。节点数为 0 表示本次不可用。
 
               两个门槛故意不同：
-                现有源 min_hit=5   —— 只要还吐得出几条链接就算活着，别误杀小源
+                现有源 min_hit=5   —— 还吐得出几条就算活着，别误杀小源
                 新源准入 min_hit=40 —— 凑数的垃圾源不要，它只会拉长批次
               """
               try:
                   raw = http(url)
               except Exception as e:
-                  return 0, type(e).__name__
+                  return 0, type(e).__name__, ''
               if len(raw) < 800:
-                  return 0, 'only %dB' % len(raw)
-              n = len(PROTO.findall(decode(raw)))
-              return (n, '') if n >= min_hit else (0, 'proto %d' % n)
+                  return 0, 'only %dB' % len(raw), ''
+              us = uri_set(decode(raw))
+              if len(us) < min_hit:
+                  return 0, 'uri %d' % len(us), ''
+              fp = hashlib.md5('\n'.join(sorted(us)).encode('utf-8')).hexdigest()[:12]
+              return len(us), '', fp
 
 
-          def load_lines(path):
-              if not os.path.exists(path):
-                  return []
-              out = []
-              for ln in open(path, encoding='utf-8', errors='ignore'):
-                  ln = ln.strip()
-                  if ln and not ln.startswith('#'):
-                      out.append(ln)
-              return out
-
-
-          def load_health():
+          def read_kv(path):
+              """read_kv -> {url: [v1, v2, ...]}"""
               d = {}
-              if os.path.exists(HEALTH):
-                  for ln in open(HEALTH, encoding='utf-8', errors='ignore'):
-                      p = ln.rstrip('\n').split('\t')
-                      if len(p) >= 2 and p[0]:
-                          try:
-                              d[p[0]] = int(p[1])
-                          except ValueError:
-                              d[p[0]] = 0
+              if not os.path.exists(path):
+                  return d
+              for ln in open(path, encoding='utf-8', errors='ignore'):
+                  p = ln.rstrip('\n').split('\t')
+                  if len(p) >= 2 and p[0]:
+                      d[p[0]] = p[1:]
               return d
 
 
+          def load_src():
+              """返回 (注释行, url 列表)，注释必须原样保留"""
+              cmt, urls = [], []
+              if not os.path.exists(SRC):
+                  return cmt, urls
+              for ln in open(SRC, encoding='utf-8', errors='ignore'):
+                  s = ln.strip()
+                  if s.startswith('#'):
+                      cmt.append(s)
+                  elif s.startswith('http'):
+                      urls.append(s)
+              return cmt, urls
+
+
+          def load_retired():
+              """retired 每行 ts<TAB>url，返回 {url: ts}"""
+              d = {}
+              if not os.path.exists(RETIRED):
+                  return d
+              for ln in open(RETIRED, encoding='utf-8', errors='ignore'):
+                  p = ln.rstrip('\n').split('\t')
+                  if len(p) >= 2 and p[1].startswith('http'):
+                      d[p[1]] = p[0]
+              return d
+
+
+          def retired_blocked(url, retired, now):
+              """删掉的源 BLACK_DAYS 内不许被重新搜进来，防「删了又加」来回抖"""
+              if url not in retired:
+                  return False
+              try:
+                  ts = float(retired[url])
+              except (TypeError, ValueError):
+                  return True  # 时间戳坏了就当永久拉黑，宁可少一个源
+              return (now - ts) < BLACK_DAYS * 86400
+
+
+          def write_lines(path, rows):
+              with open(path, 'w', encoding='utf-8', newline='\n') as w:
+                  for r in rows:
+                      w.write(r + '\n')
+
+
           def search_repos(seen_repo):
-              """GitHub 搜索最近推送过、名字沾边的仓库"""
               found = {}
               for q in QUERIES:
                   u = ('https://api.github.com/search/repositories?q=%s'
@@ -649,110 +707,153 @@ jobs:
                           continue
                       pushed = (it.get('pushed_at') or '')[:10]
                       if not pushed or pushed < '2026-10-01':
-                          # 四个月没动过的仓库基本是坟，别浪费时间
-                          continue
+                          continue  # 几个月没动静的仓库基本是坟
                       found[full] = it.get('default_branch') or 'main'
               return found
 
 
           def candidate_urls(full, branch):
-              urls = []
+              out = []
               for br in [branch] + [b for b in BRANCHES if b != branch]:
                   for p in PATHS:
-                      urls.append('https://raw.githubusercontent.com/%s/%s/%s' % (full, br, p))
-              return urls
+                      out.append('https://raw.githubusercontent.com/%s/%s/%s' % (full, br, p))
+              return out
 
 
           def main():
-              # 真相源是仓库根的 sources.txt（长期积累的资产）；
-              # workflow 里的 heredoc 只是首次 bootstrap 的种子。
-              cur = load_lines('sources.txt') or load_lines('sweep/sources.txt')
+              now = time.time()
+              run_ts = int(now)
+              cmt, cur = load_src()
               if not cur:
-                  print('no sources.txt, skip')
+                  print('no sources, skip')
                   return 0
               print('现有源 %d 条' % len(cur))
 
-              health = load_health()
-              keep, dead, core_dead = [], [], []
+              health = {}
+              for u, v in read_kv(HEALTH).items():
+                  health[u] = int(v[0]) if v and v[0].isdigit() else 0
+              fresh = read_kv(FRESH)          # url -> [fp, last_change_epoch, changed_days]
+              retired = load_retired()
 
-              # 1) 体检现有源
+              # ---------- 1) 体检 + 新鲜度 ----------
               with cf.ThreadPoolExecutor(max_workers=8) as ex:
-                  res = list(ex.map(probe, cur))
-              for url, (n, why) in zip(cur, res):
-                  if n:
-                      health[url] = 0
-                      keep.append(url)
-                      print('  ok   %5d  %s' % (n, url[-58:]))
-                      continue
-                  fails = health.get(url, 0) + 1
-                  health[url] = fails
-                  is_core = any(c in url for c in CORE)
-                  if is_core or fails < FAIL_DROP:
-                      keep.append(url)
-                      print('  keep %d/%d %s (%s)' % (fails, FAIL_DROP, url[-52:], why))
-                      if is_core:
-                          core_dead.append(url)
-                  else:
-                      dead.append(url)
-                      print('  DROP %d/%d %s (%s)' % (fails, FAIL_DROP, url[-48:], why))
+                  res = list(ex.map(fetch_one, cur))
 
-              # 2) 源数不足上限才去搜（没必要每次都翻）
+              fresh_lst, stale_lst, dead = [], [], []
+              n_drop_stale = 0
+              for url, (n, why, fp) in zip(cur, res):
+                  is_core = any(c in url for c in CORE)
+
+                  if not n:
+                      fails = health.get(url, 0) + 1
+                      health[url] = fails
+                      if is_core or fails < FAIL_DROP:
+                          # 拉不动但没到剔除线：留在原处，且**不能重置新鲜度计时**，
+                          # 否则偶尔一次超时就把它"4 天不变"的账抹平了
+                          prev = fresh.get(url)
+                          lc, d = now, 0.0
+                          if prev and len(prev) > 1:
+                              try:
+                                  lc = float(prev[1])
+                                  d = (now - lc) / 86400.0
+                              except ValueError:
+                                  pass
+                          fresh_lst.append((url, prev[0] if prev else '', lc, d))
+                          print('  keep %d/%d %s (%s)' % (fails, FAIL_DROP, url[-52:], why))
+                          if is_core:
+                              print('::warning::核心源拉取失败：%s' % url)
+                      else:
+                          dead.append(url)
+                          print('  DROP-dead %d/%d %s (%s)' % (fails, FAIL_DROP, url[-48:], why))
+                      continue
+
+                  health[url] = 0
+                  prev = fresh.get(url)
+                  if prev and prev[0] == fp:
+                      try:
+                          last_change = float(prev[1])
+                      except (ValueError, IndexError):
+                          last_change = now
+                  else:
+                      last_change = now
+                  days = (now - last_change) / 86400.0
+
+                  if days >= DROP_DAYS and not is_core:
+                      dead.append(url)
+                      n_drop_stale += 1
+                      print('  DROP-stale %.1fd %s' % (days, url[-52:]))
+                  elif days >= STALE_DAYS:
+                      stale_lst.append((url, fp, last_change, days))
+                      print('  STALE %.1fd %s' % (days, url[-56:]))
+                  else:
+                      fresh_lst.append((url, fp, last_change, days))
+                      print('  ok    %5d uri %s' % (n, url[-52:]))
+
+              # ---------- 2) 补位 ----------
               added = []
-              if len(keep) < MAX_SRC:
+              live = len(fresh_lst) + len(stale_lst)
+              if live < MAX_SRC:
                   seen_repo = set()
-                  for url in keep + dead:
-                      m = re.search(r'raw\.githubusercontent\.com/([^/]+/[^/]+)/', url)
+                  for u in cur + dead:
+                      m = re.search(r'raw\.githubusercontent\.com/([^/]+/[^/]+)/', u)
                       if m:
                           seen_repo.add(m.group(1))
-                  print('搜索新源（已有仓库 %d 个已排除）' % len(seen_repo))
+                  print('搜新源（已排除仓库 %d 个）' % len(seen_repo))
                   repos = search_repos(seen_repo)
                   print('  命中仓库 %d 个' % len(repos))
 
                   cands = []
+                  seen_u = set()
                   for full, br in repos.items():
                       for u in candidate_urls(full, br)[:6]:
-                          cands.append((full, u))
+                          if u in seen_u or retired_blocked(u, retired, now):
+                              continue
+                          seen_u.add(u)
+                          cands.append(u)
                   print('  候选路径 %d 条，开始实测' % len(cands))
 
-                  def try_one(item):
-                      full, u = item
-                      n, why = probe(u, MIN_HIT)
-                      return full, u, n, why
-
-                  slot = MAX_SRC - len(keep)
+                  slot = MAX_SRC - live
+                  # 一次探测拿真实条数，再按质量分两档挑：先优质，不够用小源兜底。
+                  # 分两档而不是直接降门槛，是为了好源永远优先。
                   with cf.ThreadPoolExecutor(max_workers=10) as ex:
-                      for full, u, n, why in ex.map(try_one, cands):
-                          if n and slot > 0:
-                              slot -= 1
-                              added.append(u)
-                              print('  NEW  %5d  %s' % (n, u))
+                      scored = [(u, n, fp) for u, (n, why, fp)
+                                in zip(cands, ex.map(lambda x: fetch_one(x, 0), cands)) if n > 0]
+                  scored.sort(key=lambda x: -x[1])
 
-              final = keep + added
+                  picked = [x for x in scored if x[1] >= MIN_HIT][:slot]
+                  if len(picked) < slot:
+                      picked += [x for x in scored
+                                 if MIN_HIT_FLOOR <= x[1] < MIN_HIT][:slot - len(picked)]
+                  for u, n, fp in picked:
+                      added.append((u, fp, now, 0.0))
+                      print('  NEW %5d uri  %s' % (n, u))
+
+              # ---------- 3) 落盘：新鲜的在前，沉底的拖到最后 ----------
+              final = fresh_lst + stale_lst + added
               if len(final) < 5:
-                  # 极端兜底：体检几乎全军覆没，多半是 runner 网络抽风而非真全死
-                  print('可用源只剩 %d 条，判定为网络异常，保留原列表不动' % len(final))
-                  final = cur
+                  print('可用源只剩 %d，判定 runner 网络异常，保留原列表' % len(final))
+                  final = [(u, '', now, 0.0) for u in cur]
 
-              with open('sweep/sources.txt', 'w', encoding='utf-8', newline='\n') as w:
-                  for u in final:
-                      w.write(u + '\n')
-              # 根目录 sources.txt 供 source_rank.yml 用，保持同一份
-              with open('sources.txt', 'w', encoding='utf-8', newline='\n') as w:
-                  for u in final:
-                      w.write(u + '\n')
-              with open(HEALTH, 'w', encoding='utf-8', newline='\n') as w:
-                  for u in final:
-                      w.write('%s\t%d\n' % (u, health.get(u, 0)))
+              urls = [x[0] for x in final]
+              base = cmt or ['# sources.txt —— 唯一真相源，由 discover.py 自动维护']
+              write_lines(SRC, base + urls)
+
+              write_lines(FRESH, ['%s\t%s\t%.0f\t%.2f' % (u, fp, lc, d) for u, fp, lc, d in final])
+              write_lines(HEALTH, ['%s\t%d' % (u, health.get(u, 0)) for u in urls])
 
               if dead:
                   with open(RETIRED, 'a', encoding='utf-8', newline='\n') as w:
                       for u in dead:
-                          w.write('%s\t%s\n' % (os.environ.get('RUN_TS', ''), u))
+                          w.write('%d\t%s\n' % (run_ts, u))
 
-              print('结果：保留 %d + 新增 %d = %d 条，剔除 %d 条'
-                    % (len(keep), len(added), len(final), len(dead)))
-              for u in core_dead:
-                  print('::warning::核心源拉取失败，可能已失效：%s' % u)
+              print('结果：新鲜 %d + 沉底 %d + 新增 %d = %d 条'
+                    % (len(fresh_lst), len(stale_lst), len(added), len(urls)))
+              print('      删除 %d 条（其中陈旧 %d 条）' % (len(dead), n_drop_stale))
+              if stale_lst:
+                  print('      沉底名单（>=%d 天未更新，宽限 %d 天）：'
+                        % (STALE_DAYS, DROP_DAYS - STALE_DAYS))
+                  for u, fp, lc, d in stale_lst:
+                      print('        %.1fd  %s' % (d, u))
               return 0
 
 
@@ -798,7 +899,8 @@ jobs:
           git config user.name "sweep-bot"
           git config user.email "sweep-bot@users.noreply.github.com"
           git add sweep/batch.tgz sweep/meta.txt sweep/src_stats.tsv
-          git add sources.txt sweep/sources.txt sweep/src_health.tsv 2>/dev/null || true
+          git add sources.txt sweep/sources.txt 2>/dev/null || true
+          git add sweep/src_health.tsv sweep/src_fresh.tsv 2>/dev/null || true
           [ -f sweep/src_retired.txt ] && git add sweep/src_retired.txt || true
           if git diff --cached --quiet; then
             echo "no change"
