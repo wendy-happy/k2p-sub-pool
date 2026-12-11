@@ -45,6 +45,7 @@ jobs:
           https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
           https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/All_Configs_Sub.txt
           https://raw.githubusercontent.com/soroushmirzaei/telegram-configs-collector/main/splitted/mixed
+          https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt
           SRCEOF
           cat > sweep/fetch_attr.py <<'PYEOF_FETCH_ATTR'
           #!/usr/bin/env python3
