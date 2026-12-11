@@ -1,4 +1,4 @@
-batches=375
-urls=11357
-time=2026-12-11T15:45:35Z
-size=2553127
+batches=399
+urls=11792
+time=2026-12-11T16:10:25Z
+size=2713990

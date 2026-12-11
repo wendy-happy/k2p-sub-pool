@@ -1,7 +1,3 @@
-# sources.txt —— 免费订阅源清单（唯一真相源）
-# sweep.yml 每天从这里取源；discover.py 会自动体检、剔除死源、搜新源补位。
-# 所以这里不需要手工维护：坏了它是会自己换的，你只在想强行指定时才改。
-
 https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
 https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
@@ -23,3 +19,5 @@ https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48
 https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
+https://raw.githubusercontent.com/V2HUBIR/V2HUBIR-Free-V2Ray-Configs-free-Sub/main/sub.txt
+https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt
