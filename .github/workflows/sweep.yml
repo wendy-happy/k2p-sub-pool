@@ -6,7 +6,7 @@ name: Sweep batch builder (self-contained)
 
 on:
   schedule:
-    - cron: "17 19 * * *" # UTC 19:17 = 北京 03:17
+    - cron: "17 */6 * * *" # UTC 每 6 小时 = 北京 03:17 / 09:17 / 15:17 / 21:17
   workflow_dispatch:
   # 改这个文件本身就跑一次：方便推上去立刻验证产出，不用等到凌晨
   push:
@@ -118,6 +118,7 @@ jobs:
               # prio 只影响实测顺序，不影响是否被测；所有候选最终都会上机。
               PRIO = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8}
               best = {}
+              per = {i: {'bytes': got.get(i, 0), 'lines': 0, 'uniq': 0} for i in range(1, len(srcs) + 1)}
               for idx in range(1, len(srcs) + 1):
                   p = PRIO.get(idx, 8)
                   f = 'cand/s%d.txt' % idx
@@ -131,15 +132,32 @@ jobs:
                       sc = ln.split('://', 1)[0].lower()
                       if sc not in ('ss', 'vless', 'vmess', 'trojan'):
                           continue
-                      if ln not in best or p < best[ln]:
+                      per[idx]['lines'] += 1
+                      if ln not in best:
+                          per[idx]['uniq'] += 1
                           best[ln] = p
+                      elif p < best[ln]:
+                          best[ln] = p
+
+              # 每源「独家贡献」= 只有它给出的节点数。全量覆盖已经做到，这个数不参与分批，
+              # 只用来回答『哪个源值得留、哪个源三天没贡献该扔』。按贡献降序写盘。
+              order = sorted(per.items(), key=lambda kv: -kv[1]['uniq'])
+              ts = os.environ.get('RUN_TS', '')
+              with open('sweep/src_stats.tsv', 'w', encoding='utf-8', newline='\n') as w:
+                  w.write('# %s 共 %d 个源、去重 %d 条\n' % (ts, len(srcs), len(best)))
+                  w.write('date\tsrc\tuniq\tlines\tbytes\turl\n')
+                  for idx, st in order:
+                      w.write('%s\ts%d\t%d\t%d\t%d\t%s\n' % (
+                          ts, idx, st['uniq'], st['lines'], st['bytes'], srcs[idx - 1]))
+              print('--- 源排名（按独家贡献）---')
+              for idx, st in order:
+                  print('  s%-2d uniq=%-5d lines=%-6d bytes=%d' % (idx, st['uniq'], st['lines'], st['bytes']))
 
               print('去重后候选 %d' % len(best))
               with open(OUT, 'w', encoding='utf-8') as w:
                   for u, p in best.items():
                       w.write('%d\t%s\n' % (p, u))
               print('写出 %s' % OUT)
-
 
           if __name__ == '__main__':
               main()
@@ -479,6 +497,8 @@ jobs:
           PYEOF_MKURL2SLOT
 
       - name: Fetch public sources and score
+        env:
+          RUN_TS: ${{ github.run_started_at }}
         run: python sweep/fetch_attr.py
 
       - name: Extract hosts needing DNS
@@ -507,7 +527,7 @@ jobs:
         run: |
           git config user.name "sweep-bot"
           git config user.email "sweep-bot@users.noreply.github.com"
-          git add sweep/batch.tgz sweep/meta.txt
+          git add sweep/batch.tgz sweep/meta.txt sweep/src_stats.tsv
           if git diff --cached --quiet; then
             echo "no change"
           else
