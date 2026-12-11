@@ -1,20 +1,25 @@
-# sources.txt —— 免费订阅源清单（source_rank.py 的数据源）
-# 只放"路由主链路能用"的源：产出 SS 节点多的排前面；纯 vmess/reality/hysteria 的源
-# 拿到这里也只会得 D 级被淘汰，别浪费测速时间。
-# 每条一行，可随时加/删；删掉的源下次跑分就不再出现。
-# 评级结果：sources.json（明细） / sub_pool.txt（按等级排序） / retired.txt（淘汰）
+# sources.txt —— 免费订阅源清单（唯一真相源）
+# sweep.yml 每天从这里取源；discover.py 会自动体检、剔除死源、搜新源补位。
+# 所以这里不需要手工维护：坏了它是会自己换的，你只在想强行指定时才改。
 
-https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
-https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity
+https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
+https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
+https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub
+https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt
+https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+https://raw.githubusercontent.com/ts-sf/fly/main/v2
+https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
+https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt
+https://raw.githubusercontent.com/freefq/free/master/v2
+https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
 https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
+https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt
+https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt
+https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity
 https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/yudou.txt
 https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
 https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6
 https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
-https://raw.githubusercontent.com/freefq/free/master/v2
-https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
-https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
-https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
