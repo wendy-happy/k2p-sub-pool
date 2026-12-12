@@ -1129,12 +1129,27 @@ jobs:
               b = base64.b64encode(body).decode('ascii')
               open(os.path.join(OUTDIR, 'sub.txt'), 'w', encoding='ascii', newline='\n').write(b)
 
+              # N1 通过 GitHub Contents API 拉文件，单文件 >1MB 会返回空 content。
+              # 8000 条 raw 约 2MB，切成每片 400 条（约 100KB），N1 逐片拉取拼接。
+              CHUNK = 400
+              parts_dir = os.path.join(OUTDIR, 'parts')
+              os.makedirs(parts_dir, exist_ok=True)
+              # 清掉旧分片，避免条数变少时残留
+              for fn in os.listdir(parts_dir):
+                  if fn.startswith('raw_') and fn.endswith('.txt'):
+                      os.remove(os.path.join(parts_dir, fn))
+              for i in range(0, len(urls), CHUNK):
+                  seg = urls[i:i + CHUNK]
+                  open(os.path.join(parts_dir, 'raw_%03d.txt' % (i // CHUNK)),
+                       'w', encoding='utf-8', newline='\n').write('\n'.join(seg) + '\n')
+
               meta = {
                   'input': dict(stat),
                   'rejected': dict(bad),
                   'picked': dict(collections.Counter(r['k'] for r in picked)),
                   'total_in': len(rows),
                   'total_out': len(urls),
+                  'parts': (len(urls) + CHUNK - 1) // CHUNK,
               }
               open(os.path.join(OUTDIR, 'meta.json'), 'w', encoding='utf-8', newline='\n').write(
                   json.dumps(meta, ensure_ascii=False, indent=1))
