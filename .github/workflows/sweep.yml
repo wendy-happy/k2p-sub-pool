@@ -71,6 +71,10 @@ jobs:
           SRC = 'sweep/sources.txt'
           OUT = 'attr_all.txt'
           UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+          # N1 上 mihomo 能吃全协议，所以这里不再按 K2P 的能力裁剪。
+          # 具体能用到哪几种由下游 genmihomo.py 逐条校验，这一步只做粗筛。
+          PROTO_OK = ('ss', 'ssr', 'vmess', 'vless', 'trojan',
+                      'hysteria', 'hysteria2', 'hy2', 'tuic')
 
 
           def load_sources():
@@ -136,7 +140,11 @@ jobs:
                       if '://' not in ln:
                           continue
                       sc = ln.split('://', 1)[0].lower()
-                      if sc not in ('ss', 'vless', 'vmess', 'trojan'):
+                      # 2026-12-12: 原白名单只有 ss/vless/vmess/trojan。那是 K2P 时代
+                      # 为了迁就 ss-redir 和老版 Xray 定的：hysteria2/tuic 内核不认，
+                      # vless/trojan 在后面 mkurl2slot 还会被再扔一次。N1 的 mihomo
+                      # 支持全协议，这里不再做格式裁剪，只挡明显不是节点的行。
+                      if sc not in PROTO_OK:
                           continue
                       per[idx]['lines'] += 1
                       if ln not in best:
@@ -860,6 +868,274 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PYEOF_DISCOVER
+          cat > sweep/genmihomo.py <<'PYEOF_MIHOMO'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """云端：attr_all.txt → mihomo 订阅包
+
+          为什么要有这个：旧的 mkurl2slot.py / gen2.py 是为 K2P 服务的——那台路由器
+          只能跑 ss-redir 和老版 Xray，所以必须把 URI 翻译成"槽位 JSON"再写进 dbus，
+          还得为 Xray 1.4.2 的兼容性做一堆妥协（vless 丢 flow、trojan 直接不收、
+          hysteria2/tuic 根本不认）。结果是源里三成节点在第一道闸就被扔掉。
+
+          N1 上的 mihomo 直接吃原始 URI，支持全协议，不需要任何翻译。所以这一层只做
+          两件事：① 判断"这条能不能被 mihomo 正确解析" ② 排个序交给它自己测。
+
+          输出：
+            mihomo/raw.txt    明文 URI，一行一个（排查用）
+            mihomo/sub.txt    base64(整个 raw.txt)，标准订阅格式，mihomo 能直接吃
+            mihomo/meta.json  各协议计数，用来回答"这轮收了多少、丢了什么"
+          """
+          import base64
+          import collections
+          import json
+          import os
+          import re
+          import urllib.parse as up
+
+          IN = 'attr_all.txt'
+          OUTDIR = 'mihomo'
+          # 上限：N1 的 url-test 要把每个节点都拨一遍，条数太多会把 S905D 拖垮。
+          # 600 条在四核上大约 1-2 分钟测完，留足余量。
+          MAX_OUT = int(os.environ.get('MIHOMO_MAX', '600'))
+
+          # mihomo 支持的协议。ssr 故意不收：免费源里的 ssr 十有八九是老协议+弱加密，
+          # 而且 mihomo 对 ssr 的支持本身是兼容层，出错概率高但收益低。
+          PROTOS = ('ss', 'vmess', 'vless', 'trojan', 'hysteria2', 'hy2', 'tuic')
+
+          # ss 加密方式：只留 mihomo 内核确认支持的。
+          # 踩过的坑：把 chacha20-poly1305（少了 -ietf）放进白名单，mihomo 加载 provider 时报
+          # "unknown method: chacha20-poly1305"，而 provider 是原子加载的——一条坏节点会让
+          # 整包 600 个全部不生效。所以这张表宁可窄，不能赌。
+          SS_METHODS = {
+              'aes-128-gcm', 'aes-192-gcm', 'aes-256-gcm',
+              'aes-128-cfb', 'aes-192-cfb', 'aes-256-cfb',
+              'aes-128-ctr', 'aes-192-ctr', 'aes-256-ctr',
+              'rc4-md5',
+              'chacha20-ietf',
+              'xchacha20-ietf-poly1305', 'chacha20-ietf-poly1305',
+              'none',
+              '2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm',
+              '2022-blake3-chacha20-poly1305',
+          }
+
+          HOST_OK = re.compile(r'^[A-Za-z0-9._-]{3,253}$|^\[[0-9a-fA-F:.]+\]$|^[0-9]{1,3}(\.[0-9]{1,3}){3}$')
+
+          # 这些是订阅源里常见的占位符/示例值，解析得出来但连不通，收进来只会浪费拨测配额
+          JUNK = ('your-', 'example.', 'example.com', 'localhost', '127.0.0.1', '0.0.0.0',
+                  '1.1.1.1', '8.8.8.8', 'change-me', 'xxxx')
+
+
+          def bad_host(h):
+              if not h:
+                  return True
+              return any(j in h.lower() for j in JUNK)
+
+
+          def split_hostport(hp):
+              """host:port / [v6]:port / host（无端口）
+              返回 (host, port)，失败返回 (None, None)"""
+              hp = hp.strip().rstrip('/')
+              if hp.startswith('['):
+                  i = hp.find(']')
+                  if i < 0:
+                      return None, None
+                  host = hp[:i + 1]
+                  rest = hp[i + 1:]
+                  if rest.startswith(':'):
+                      p = rest[1:].split('/')[0].split('?')[0]
+                      return (host, int(p)) if p.isdigit() else (None, None)
+                  return host, None
+              if ':' in hp:
+                  host, p = hp.rsplit(':', 1)
+                  p = p.split('/')[0].split('?')[0]
+                  return (host, int(p)) if p.isdigit() else (None, None)
+              return hp, None
+
+
+          def b64d(s):
+              s = s.replace('-', '+').replace('_', '/')
+              s += '=' * (-len(s) % 4)
+              try:
+                  return base64.b64decode(s).decode('utf-8', 'ignore')
+              except Exception:
+                  return ''
+
+
+          def check_ss(u):
+              body = u[5:].split('#')[0].split('?')[0]
+              if '@' in body:
+                  cred_raw, hp = body.split('@', 1)
+                  cred = b64d(cred_raw) if ':' not in cred_raw else up.unquote(cred_raw)
+                  if ':' not in cred:
+                      cred = b64d(cred_raw)
+              else:
+                  dec = b64d(body)
+                  if '@' not in dec:
+                      return None
+                  cred, hp = dec.split('@', 1)
+              if ':' not in cred:
+                  return None
+              method = cred.split(':', 1)[0].lower()
+              if method not in SS_METHODS:
+                  return None
+              host, port = split_hostport(hp)
+              if not host or not port:
+                  return None
+              return host, port
+
+
+          def check_vmess(u):
+              d = b64d(u[8:].split('#')[0])
+              if not d:
+                  return None
+              try:
+                  j = json.loads(d)
+              except Exception:
+                  return None
+              host = (j.get('add') or '').strip()
+              port = str(j.get('port') or '').strip()
+              uid = (j.get('id') or '').strip()
+              # mihomo 不像 Xray 1.4.2 那样强求标准 UUID，但空 id 一定不能用
+              if not host or not port.isdigit() or len(uid) < 8:
+                  return None
+              return host, int(port)
+
+
+          def check_url(u, scheme):
+              """vless / trojan / hysteria2 / tuic 都是标准 URI 形态"""
+              # 源里常见 IPv6 忘写方括号（a:b:c::1:443），urlsplit 会在取 .port 时抛
+              # ValueError("Port could not be cast to integer")。一条坏数据不能掀翻整包。
+              try:
+                  p = up.urlsplit(u)
+                  host = p.hostname
+                  port = p.port
+              except Exception:
+                  return None
+              if not host or not port:
+                  return None
+              if scheme == 'vless':
+                  if not p.username or len(p.username) < 8:
+                      return None
+              elif scheme == 'trojan':
+                  if not p.username:
+                      return None
+              else:  # hysteria2 / hy2 / tuic
+                  # 这两个必须有凭据，否则握手必失败
+                  if not (p.username or p.password):
+                      q = up.parse_qs(p.query or '')
+                      if not (q.get('auth') or q.get('password')):
+                          return None
+              return host, port
+
+
+          def check(u):
+              sc = u.split('://', 1)[0].lower()
+              if sc not in PROTOS:
+                  return None
+              if sc == 'ss':
+                  r = check_ss(u)
+              elif sc == 'vmess':
+                  r = check_vmess(u)
+              else:
+                  r = check_url(u, sc)
+              if not r:
+                  return None
+              host, port = r
+              if not HOST_OK.match(host) or bad_host(host):
+                  return None
+              if not (0 < port < 65536):
+                  return None
+              return sc
+
+
+          def kind(sc):
+              return 'hy2' if sc in ('hysteria2', 'hy2') else sc
+
+
+          def main():
+              rows = []
+              stat = collections.Counter()
+              bad = collections.Counter()
+
+              if not os.path.exists(IN):
+                  print('缺 %s，跳过（不阻断出包）' % IN)
+                  return
+
+              for line in open(IN, encoding='utf-8'):
+                  line = line.rstrip('\n')
+                  if not line or '\t' not in line:
+                      continue
+                  prio_s, u = line.split('\t', 1)
+                  try:
+                      prio = int(prio_s)
+                  except ValueError:
+                      continue
+                  sc = u.split('://', 1)[0].lower() if '://' in u else ''
+                  stat[sc] += 1
+                  ok = check(u)
+                  if not ok:
+                      bad[sc] += 1
+                      continue
+                  rows.append({'prio': prio, 'url': u, 'k': kind(ok)})
+
+              print('--- 原始输入 ---')
+              for k, v in stat.most_common():
+                  print('  %-10s %6d' % (k, v))
+
+              # 按协议均衡取样：免费源里 vmess 常常占七成，直接按 prio 取会把 ss/hy2 挤没。
+              # 每个协议先均分额度，取不满的额度让给别的协议。
+              by_k = collections.defaultdict(list)
+              for r in rows:
+                  by_k[r['k']].append(r)
+              for k in by_k:
+                  by_k[k].sort(key=lambda r: r['prio'])
+
+              keys = sorted(by_k)
+              quota = MAX_OUT // max(1, len(keys))
+              picked = []
+              left = MAX_OUT
+              for k in keys:
+                  take = min(len(by_k[k]), min(quota, left))
+                  picked.extend(by_k[k][:take])
+                  left -= take
+              # 还有余量就按全局 prio 补
+              if left > 0:
+                  rest = [r for k in keys for r in by_k[k][quota:]]
+                  rest.sort(key=lambda r: r['prio'])
+                  picked.extend(rest[:left])
+
+              picked.sort(key=lambda r: (r['prio'], r['k']))
+              urls = [r['url'] for r in picked]
+
+              os.makedirs(OUTDIR, exist_ok=True)
+              open(os.path.join(OUTDIR, 'raw.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(urls) + '\n')
+              body = '\n'.join(urls).encode('utf-8')
+              b = base64.b64encode(body).decode('ascii')
+              open(os.path.join(OUTDIR, 'sub.txt'), 'w', encoding='ascii', newline='\n').write(b)
+
+              meta = {
+                  'input': dict(stat),
+                  'rejected': dict(bad),
+                  'picked': dict(collections.Counter(r['k'] for r in picked)),
+                  'total_in': len(rows),
+                  'total_out': len(urls),
+              }
+              open(os.path.join(OUTDIR, 'meta.json'), 'w', encoding='utf-8', newline='\n').write(
+                  json.dumps(meta, ensure_ascii=False, indent=1))
+
+              print('--- 校验结果 ---')
+              for k in sorted(bad):
+                  print('  %-10s 丢弃 %6d' % (k, bad[k]))
+              print('--- 入选（上限 %d）---' % MAX_OUT)
+              for k, v in collections.Counter(r['k'] for r in picked).most_common():
+                  print('  %-10s %5d' % (k, v))
+              print('总计 输入 %d 可用 %d 输出 %d' % (len(rows) + sum(bad.values()), len(rows), len(urls)))
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF_MIHOMO
 
       - name: Self-heal sources (drop dead, discover new)
         env:
@@ -894,11 +1170,18 @@ jobs:
             "$(wc -c < sweep/batch.tgz)" > sweep/meta.txt
           cat sweep/meta.txt
 
+      - name: Generate mihomo subscription (for N1 gateway)
+        run: |
+          python sweep/genmihomo.py
+          echo "--- meta ---"
+          cat mihomo/meta.json || true
+
       - name: Commit package
         run: |
           git config user.name "sweep-bot"
           git config user.email "sweep-bot@users.noreply.github.com"
           git add sweep/batch.tgz sweep/meta.txt sweep/src_stats.tsv
+          git add mihomo 2>/dev/null || true
           git add sources.txt sweep/sources.txt 2>/dev/null || true
           git add sweep/src_health.tsv sweep/src_fresh.tsv 2>/dev/null || true
           [ -f sweep/src_retired.txt ] && git add sweep/src_retired.txt || true
