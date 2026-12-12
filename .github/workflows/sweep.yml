@@ -895,9 +895,10 @@ jobs:
 
           IN = 'alive.txt' if os.path.exists('alive.txt') else 'attr_all.txt'
           OUTDIR = 'mihomo'
-          # 上限：N1 的 url-test 要把每个节点都拨一遍，条数太多会把 S905D 拖垮。
-          # 600 条在四核上大约 1-2 分钟测完，留足余量。
-          MAX_OUT = int(os.environ.get('MIHOMO_MAX', '600'))
+          # 上限：N1 要拿这份清单做并行健康检查（每轮把每个节点都真拨一次）。
+          # 600 条时实测「能打开 Google 的」是 0——不是筛得不对，是供给太差。
+          # 提到 1500 只为把命中概率放大，代价是 N1 每轮多跑几倍拨测。
+          MAX_OUT = int(os.environ.get('MIHOMO_MAX', '1500'))
 
           # mihomo 支持的协议。ssr 故意不收：免费源里的 ssr 十有八九是老协议+弱加密，
           # 而且 mihomo 对 ssr 的支持本身是兼容层，出错概率高但收益低。
