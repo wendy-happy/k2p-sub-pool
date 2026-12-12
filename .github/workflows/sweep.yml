@@ -898,7 +898,7 @@ jobs:
           # 上限：N1 要拿这份清单做并行健康检查（每轮把每个节点都真拨一次）。
           # 600 条时实测「能打开 Google 的」是 0——不是筛得不对，是供给太差。
           # 提到 1500 只为把命中概率放大，代价是 N1 每轮多跑几倍拨测。
-          MAX_OUT = int(os.environ.get('MIHOMO_MAX', '1500'))
+          MAX_OUT = int(os.environ.get('MIHOMO_MAX', '8000'))
 
           # mihomo 支持的协议。ssr 故意不收：免费源里的 ssr 十有八九是老协议+弱加密，
           # 而且 mihomo 对 ssr 的支持本身是兼容层，出错概率高但收益低。
@@ -1107,7 +1107,21 @@ jobs:
                   picked.extend(rest[:left])
 
               picked.sort(key=lambda r: (r['prio'], r['k']))
-              urls = [r['url'] for r in picked]
+
+              # 给每个节点注入稳定编号 N0001..，N1 侧验证通过后可按节点名里的编号
+              # 精确取回原始 URI（str.rpartition('#') 替换末段，不破坏原有 query）。
+              def tag_url(u, i):
+                  base, sep, frag = u.rpartition('#')
+                  if not sep:
+                      base = u
+                  core = base if not sep else base
+                  # 保留原备注里可读部分，前面加编号
+                  label = 'N%04d' % (i + 1)
+                  if sep and frag:
+                      label = label + '-' + frag[:40]
+                  return core + '#' + label
+
+              urls = [tag_url(r['url'], i) for i, r in enumerate(picked)]
 
               os.makedirs(OUTDIR, exist_ok=True)
               open(os.path.join(OUTDIR, 'raw.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(urls) + '\n')
