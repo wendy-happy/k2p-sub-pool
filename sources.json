@@ -4,12 +4,12 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 199,
-   "total": 1535,
+   "nets": 196,
+   "total": 1532,
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
+  "https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt": {
    "grade": "S",
    "passed": 20,
    "tested": 20,
@@ -18,30 +18,39 @@
    "zero_streak": 0,
    "status": "OK"
   },
+  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
+   "grade": "S",
+   "passed": 20,
+   "tested": 20,
+   "nets": 68,
+   "total": 103,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
+   "grade": "S",
+   "passed": 20,
+   "tested": 20,
+   "nets": 65,
+   "total": 132,
+   "zero_streak": 0,
+   "status": "OK"
+  },
   "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
    "grade": "S",
-   "passed": 18,
+   "passed": 16,
    "tested": 20,
-   "nets": 38,
-   "total": 58,
+   "nets": 62,
+   "total": 93,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt": {
    "grade": "S",
-   "passed": 16,
+   "passed": 15,
    "tested": 20,
-   "nets": 336,
-   "total": 517,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
-   "grade": "S",
-   "passed": 16,
-   "tested": 20,
-   "nets": 49,
-   "total": 72,
+   "nets": 338,
+   "total": 518,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -54,15 +63,6 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6": {
-   "grade": "S",
-   "passed": 14,
-   "tested": 16,
-   "nets": 14,
-   "total": 16,
-   "zero_streak": 0,
-   "status": "OK"
-  },
   "https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c": {
    "grade": "S",
    "passed": 13,
@@ -72,30 +72,57 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub": {
-   "grade": "C",
-   "passed": 3,
-   "tested": 11,
-   "nets": 9,
-   "total": 19,
+  "https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6": {
+   "grade": "S",
+   "passed": 12,
+   "tested": 16,
+   "nets": 14,
+   "total": 16,
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt": {
+  "https://raw.githubusercontent.com/V2HUBIR/V2HUBIR-Free-V2Ray-Configs-free-Sub/main/sub.txt": {
+   "grade": "B",
+   "passed": 4,
+   "tested": 5,
+   "nets": 5,
+   "total": 5,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub": {
    "grade": "C",
    "passed": 3,
-   "tested": 3,
-   "nets": 3,
-   "total": 3,
+   "tested": 10,
+   "nets": 8,
+   "total": 18,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt": {
    "grade": "C",
+   "passed": 3,
+   "tested": 3,
+   "nets": 2,
+   "total": 6,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt": {
+   "grade": "C",
+   "passed": 3,
+   "tested": 3,
+   "nets": 2,
+   "total": 11,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/yudou.txt": {
+   "grade": "C",
    "passed": 2,
    "tested": 3,
    "nets": 2,
-   "total": 10,
+   "total": 11,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -123,7 +150,7 @@
    "tested": 20,
    "nets": 35,
    "total": 127,
-   "zero_streak": 5,
+   "zero_streak": 6,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/freefq/free/master/v2": {
@@ -132,7 +159,7 @@
    "tested": 4,
    "nets": 3,
    "total": 5,
-   "zero_streak": 5,
+   "zero_streak": 6,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub": {
@@ -141,7 +168,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 2,
+   "zero_streak": 3,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/ts-sf/fly/main/v2": {
@@ -150,7 +177,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt": {
@@ -159,16 +186,16 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/yudou.txt": {
+  "https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt": {
    "grade": "D",
    "passed": 0,
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 2,
+   "zero_streak": 1,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt": {
@@ -177,7 +204,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 5,
+   "zero_streak": 6,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt": {
@@ -186,9 +213,9 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 5,
+   "zero_streak": 6,
    "status": "OK"
   }
  },
- "updated": "2026-12-11T16:11:17Z"
+ "updated": "2026-12-12T07:10:07Z"
 }
