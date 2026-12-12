@@ -893,7 +893,7 @@ jobs:
           import re
           import urllib.parse as up
 
-          IN = 'attr_all.txt'
+          IN = 'alive.txt' if os.path.exists('alive.txt') else 'attr_all.txt'
           OUTDIR = 'mihomo'
           # 上限：N1 的 url-test 要把每个节点都拨一遍，条数太多会把 S905D 拖垮。
           # 600 条在四核上大约 1-2 分钟测完，留足余量。
@@ -1136,6 +1136,179 @@ jobs:
           if __name__ == '__main__':
               main()
           PYEOF_MIHOMO
+          cat > sweep/probe.py <<'PYEOF_PROBE'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """云端：TCP 预筛
+
+          为什么要有这个：genmihomo.py 只做「格式能不能解析」，不判断「活得着不活」。
+          20,600 条里格式合格的接近全过，可免费公开源里的节点绝大多数早就死了——
+          实测下来 576 个里只有 1 个真能连。真正的握手失败发生在 N1 上，576 次拨测
+          把 S905D 拖得半死，结果还是只有一个能用。
+
+          这里在 GitHub Actions 的干净出口上先做一次 TCP 连通性筛选：
+          能完成 TCP 三次握手的才留着。这一步不保证协议认证能过，但能在几秒钟内
+          把 98% 的死节点滤掉，让 N1 只需要拨测剩下那一小撮。
+
+          输出 alive.txt，格式与 attr_all.txt 相同（公开 prio\\turl），下游 genmihomo 直接读。
+          """
+          import asyncio
+          import collections
+          import os
+          import re
+          import sys
+          import urllib.parse as up
+
+          IN = 'attr_all.txt'
+          OUT = 'alive.txt'
+          TIMEOUT = float(os.environ.get('PROBE_TIMEOUT', '3.5'))
+          CONC = int(os.environ.get('PROBE_CONC', '400'))
+          # 至少保留这么多节点，筛太狠下游就没东西可选了
+          MIN_KEEP = int(os.environ.get('PROBE_MIN', '400'))
+
+          HOST_OK = re.compile(r'^[A-Za-z0-9._-]{3,253}$|^[0-9]{1,3}(\.[0-9]{1,3}){3}$')
+
+
+          def b64d(s):
+              import base64
+              s = s.replace('-', '+').replace('_', '/')
+              s += '=' * (-len(s) % 4)
+              try:
+                  return base64.b64decode(s).decode('utf-8', 'ignore')
+              except Exception:
+                  return ''
+
+
+          def hostport(u):
+              """从各协议的 URI 里取 (host, port)，取不到返回 None"""
+              try:
+                  sc = u.split('://', 1)[0].lower()
+              except Exception:
+                  return None
+
+              if sc == 'vmess':
+                  import json
+                  d = b64d(u[8:].split('#')[0])
+                  if not d:
+                      return None
+                  try:
+                      j = json.loads(d)
+                  except Exception:
+                      return None
+                  h = (j.get('add') or '').strip()
+                  p = str(j.get('port') or '').strip()
+                  return (h, int(p)) if h and p.isdigit() else None
+
+              if sc == 'ss':
+                  body = u[5:].split('#')[0].split('?')[0]
+                  if '@' in body:
+                      _cred, hp = body.split('@', 1)
+                  else:
+                      dec = b64d(body)
+                      if '@' not in dec:
+                          return None
+                      _cred, hp = dec.split('@', 1)
+                  hp = hp.rstrip('/')
+                  if ':' not in hp:
+                      return None
+                  h, p = hp.rsplit(':', 1)
+                  return (h, int(p)) if p.isdigit() else None
+
+              # vless / trojan / hysteria2 / hy2 / tuic 都是标准 URI
+              try:
+                  p = up.urlsplit(u)
+                  if not p.hostname or not p.port:
+                      return None
+                  return p.hostname, p.port
+              except Exception:
+                  return None
+
+
+          async def probe(host, port, sem, results, url):
+              async with sem:
+                  try:
+                      fut = asyncio.open_connection(host, port)
+                      r, w = await asyncio.wait_for(fut, timeout=TIMEOUT)
+                      w.close()
+                      try:
+                          await w.wait_closed()
+                      except Exception:
+                          pass
+                      results.append(url)
+                  except Exception:
+                      pass
+
+
+          async def main_async(rows):
+              sem = asyncio.Semaphore(CONC)
+              results = []
+              tasks = []
+              for url, hp in rows:
+                  tasks.append(asyncio.create_task(probe(hp[0], hp[1], sem, results, url)))
+              # 分批等待，避免一次性堆几十万个 task
+              for i in range(0, len(tasks), 2000):
+                  await asyncio.gather(*tasks[i:i + 2000])
+              return results
+
+
+          def main():
+              if not os.path.exists(IN):
+                  print('缺 %s，跳过（不阻断出包）' % IN)
+                  return
+
+              rows = []
+              bad = 0
+              stat = collections.Counter()
+              for line in open(IN, encoding='utf-8'):
+                  line = line.rstrip('\n')
+                  if not line or '\t' not in line:
+                      continue
+                  prio_s, u = line.split('\t', 1)
+                  sc = u.split('://', 1)[0].lower() if '://' in u else ''
+                  stat[sc] += 1
+                  hp = hostport(u)
+                  if not hp or not HOST_OK.match(hp[0]) or not (0 < hp[1] < 65536):
+                      bad += 1
+                      continue
+                  rows.append((u, hp))
+
+              print('--- 待筛 ---')
+              for k, v in stat.most_common():
+                  print('  %-10s %6d' % (k, v))
+              print('无法解析 host:port 的 %d 条已跳过' % bad)
+              print('并发 %d，超时 %.1fs' % (CONC, TIMEOUT))
+
+              alive = asyncio.run(main_async(rows))
+              aset = set(alive)
+              kept = [(prio, u) for prio, u in
+                      ((l.split('\t', 1)[0], l.rstrip('\n').split('\t', 1)[1])
+                       for l in open(IN, encoding='utf-8') if '\t' in l)
+                      if u in aset]
+
+              print('TCP 可连 %d / %d  (%.1f%%)' % (len(kept), len(rows),
+                                                    100.0 * len(kept) / max(1, len(rows))))
+
+              # 太少就保底：按原优先级补，避免下游无米下锅
+              if len(kept) < MIN_KEEP:
+                  print('可连数不足 %d，按优先级补齐' % MIN_KEEP)
+                  in_kept = set(u for _p, u in kept)
+                  for prio, u in ((l.split('\t', 1)[0], l.rstrip('\n').split('\t', 1)[1])
+                                  for l in open(IN, encoding='utf-8') if '\t' in l):
+                      if len(kept) >= MIN_KEEP:
+                          break
+                      if u not in in_kept:
+                          kept.append((prio, u))
+                          in_kept.add(u)
+
+              with open(OUT, 'w', encoding='utf-8', newline='\n') as w:
+                  for prio, u in kept:
+                      w.write('%s\t%s\n' % (prio, u))
+              print('写出 %s：%d 条' % (OUT, len(kept)))
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF_PROBE
 
       - name: Self-heal sources (drop dead, discover new)
         env:
@@ -1153,6 +1326,12 @@ jobs:
 
       - name: Resolve hosts
         run: python sweep/resolve.py
+
+      - name: TCP prefilter (drop dead nodes before shipping)
+        run: |
+          python sweep/probe.py
+          echo "--- alive ---"
+          wc -l alive.txt
 
       - name: Generate batches
         run: python sweep/gen2.py batches
