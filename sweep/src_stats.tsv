@@ -9,7 +9,7 @@ date	src	uniq	lines	bytes	url
 	s16	224	224	65653	https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/yudou.txt
 	s7	201	201	89364	https://raw.githubusercontent.com/ts-sf/fly/main/v2
 	s21	160	160	51422	https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
-	s12	106	106	16301	https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
+	s12	106	106	16234	https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
 	s4	83	129	34808	https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub
 	s3	61	61	18348	https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
 	s17	56	57	5793	https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
