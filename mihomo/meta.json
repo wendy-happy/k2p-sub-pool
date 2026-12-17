@@ -1,25 +1,25 @@
 {
  "input": {
-  "ss": 2159,
-  "vless": 3882,
-  "vmess": 5313,
+  "ss": 2532,
+  "vmess": 5943,
+  "vless": 4183,
   "hy2": 2,
-  "hysteria2": 10,
-  "trojan": 542
+  "trojan": 541,
+  "hysteria2": 11
  },
  "rejected": {
-  "ss": 32,
-  "vless": 11,
-  "vmess": 12
+  "ss": 36,
+  "vless": 16,
+  "vmess": 13
  },
  "picked": {
-  "hy2": 12,
-  "ss": 2127,
-  "trojan": 542,
-  "vless": 3719,
+  "hy2": 13,
+  "ss": 2402,
+  "trojan": 541,
+  "vless": 3444,
   "vmess": 1600
  },
- "total_in": 11853,
+ "total_in": 13147,
  "total_out": 8000,
  "parts": 20
 }
