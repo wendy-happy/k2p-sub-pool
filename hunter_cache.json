@@ -72,12 +72,12 @@
   "article": "https://clashnode.cc/free-node/2026-12-15-clash-windows.htm"
  },
  {
-  "url": "https://static.v2rayshare.net/2026/11/m20261127.yaml",
+  "url": "https://static.v2rayshare.net/2026/11/m20261129.yaml",
   "nodes": 32,
   "proto": "clash",
   "segs": 0,
   "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4992.html"
+  "article": "https://v2rayshare.net/p/4990.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/11/m20261128.yaml",
@@ -88,20 +88,12 @@
   "article": "https://v2rayshare.net/p/4991.html"
  },
  {
-  "url": "https://static.v2rayshare.net/2026/11/m20261129.yaml",
+  "url": "https://static.v2rayshare.net/2026/11/m20261130.yaml",
   "nodes": 32,
   "proto": "clash",
   "segs": 0,
   "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4990.html"
- },
- {
-  "url": "https://static.v2rayshare.net/2026/11/20261127.yaml",
-  "nodes": 31,
-  "proto": "clash",
-  "segs": 0,
-  "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4992.html"
+  "article": "https://v2rayshare.net/p/4989.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/11/20261128.yaml",
@@ -120,12 +112,12 @@
   "article": "https://v2rayshare.net/p/4990.html"
  },
  {
-  "url": "https://static.v2rayshare.net/2026/11/20261127.txt",
-  "nodes": 22,
-  "proto": "vless",
+  "url": "https://static.v2rayshare.net/2026/11/20261130.yaml",
+  "nodes": 31,
+  "proto": "clash",
   "segs": 0,
   "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4992.html"
+  "article": "https://v2rayshare.net/p/4989.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/11/20261128.txt",
@@ -144,6 +136,14 @@
   "article": "https://v2rayshare.net/p/4990.html"
  },
  {
+  "url": "https://static.v2rayshare.net/2026/11/20261130.txt",
+  "nodes": 22,
+  "proto": "vless",
+  "segs": 0,
+  "site": "t.me/v2rayshare",
+  "article": "https://v2rayshare.net/p/4989.html"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/0-20261217.yaml",
   "nodes": 10,
   "proto": "clash",
@@ -152,7 +152,7 @@
   "article": "https://clashnode.cc/free-node/2026-12-17-vpn-free.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261217.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261217.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
@@ -160,7 +160,7 @@
   "article": "https://clashnode.cc/free-node/2026-12-17-vpn-free.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261217.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261217.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
