@@ -4,3 +4,4 @@
 1797410515	https://www.qilan.de/api/subscription/82a0b626b00562637882efe7b26f4cc3f46c7727e7b63ccf
 1797410515	https://www.qilan.de/api/subscription/fce5b56ad7ab0a3bd5aa2cc7b435c1853cb060de48424bb6
 1797410515	https://www.qilan.de/api/subscription/29402cecf64a5d078b1998413aee2b83f5a73fb48cdd805c
+1797487551	https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/yudou.txt
