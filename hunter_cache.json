@@ -72,12 +72,12 @@
   "article": "https://clashnode.cc/free-node/2026-12-17-vpn-free.htm"
  },
  {
-  "url": "https://static.v2rayshare.net/2026/11/m20261128.yaml",
-  "nodes": 32,
-  "proto": "clash",
-  "segs": 0,
+  "url": "https://static.v2rayshare.net/2026/12/20261201.txt",
+  "nodes": 16,
+  "proto": "vless",
+  "segs": 1,
   "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4991.html"
+  "article": "https://v2rayshare.net/p/4988.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/11/m20261129.yaml",
@@ -94,14 +94,6 @@
   "segs": 0,
   "site": "t.me/v2rayshare",
   "article": "https://v2rayshare.net/p/4989.html"
- },
- {
-  "url": "https://static.v2rayshare.net/2026/11/20261128.yaml",
-  "nodes": 31,
-  "proto": "clash",
-  "segs": 0,
-  "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4991.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/11/20261129.yaml",
@@ -134,14 +126,6 @@
   "segs": 0,
   "site": "t.me/v2rayshare",
   "article": "https://v2rayshare.net/p/4989.html"
- },
- {
-  "url": "https://static.v2rayshare.net/2026/11/20261128.txt",
-  "nodes": 22,
-  "proto": "vless",
-  "segs": 0,
-  "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4991.html"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/3-20261218.yaml",
@@ -184,7 +168,7 @@
   "article": "https://clashnode.cc/free-node/2026-12-17-vpn-free.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261216.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261216.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
@@ -192,7 +176,7 @@
   "article": "https://clashnode.cc/free-node/clash-node-daily-updates-2026-12-16.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261216.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261216.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
@@ -206,6 +190,14 @@
   "segs": 0,
   "site": "https://clashnode.cc/",
   "article": "https://clashnode.cc/free-node/clash-node-daily-updates-2026-12-16.htm"
+ },
+ {
+  "url": "https://static.v2rayshare.net/2026/12/20261201.yaml",
+  "nodes": 10,
+  "proto": "clash",
+  "segs": 0,
+  "site": "t.me/v2rayshare",
+  "article": "https://v2rayshare.net/p/4988.html"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/2-20261217.yaml",
