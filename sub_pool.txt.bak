@@ -1,25 +1,30 @@
 # 云端粗筛候选订阅池 —— 由 GitHub Actions 自动生成，请勿手动编辑
 # 生成时间见 commit 历史。真实可用性由 K2P 侧 probe_node 验证。
 # 排序：SS/SSR 优先，其次看 C 段多样性，最后看节点数；同一来源最多 2 条。
+https://raw.githubusercontent.com/twj0/subseek/refs/heads/master/data/sub_platform.txt
 https://node.clashnode.cc/uploads/2026/12/2-20261218.txt
 https://node.clashnode.cc/uploads/2026/12/1-20261218.txt
 https://www.qilan.de/api/subscription/532062d2ff86de669a0979d1b24eb0c699c9d166ef2fe3df
 https://www.qilan.de/api/subscription/b1dc918c457ade99b0cf8ff5764e84cb9e17c3d33cf35960
 https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt
+https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/yudou.txt
+https://raw.githubusercontent.com/fushuain-collab/free-nodes/main/sub.txt
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt
-https://raw.githubusercontent.com/freefq/free/master/v2
+https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/oneclash.txt
 https://raw.githubusercontent.com/ts-sf/fly/main/v2
+https://raw.githubusercontent.com/freefq/free/master/v2
 https://static.v2rayshare.net/2026/12/20261201.txt
+https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt
 https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/v2ray.txt
 https://raw.githubusercontent.com/ma-1003/pony-nodes/main/dist/clash.yaml
-https://raw.githubusercontent.com/ma-1003/pony-nodes/main/dist/sub_base64.txt
+https://raw.githubusercontent.com/ma-1003/pony-nodes/main/dist/sub.txt
 https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml
-https://raw.githubusercontent.com/longyang1233/free-nodes-sub/main/clash.yaml
 https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
-https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/best.txt
+https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml
+https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.base64.txt
+https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.txt
 https://static.v2rayshare.net/2026/11/m20261129.yaml
 https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml
-https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml
 https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
