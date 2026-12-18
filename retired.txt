@@ -1,4 +1,5 @@
 https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt
+https://raw.githubusercontent.com/Andrejewild/happ-v2rayng-configs/main/sub.txt
 https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt
 https://raw.githubusercontent.com/freefq/free/master/v2
 https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt
