@@ -17,4 +17,3 @@ https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt
 https://raw.githubusercontent.com/Andrejewild/happ-v2rayng-configs/main/sub.txt
 https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt
 https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
-https://raw.githubusercontent.com/tglaoshiji/nodeshare/main/v2ray.txt
