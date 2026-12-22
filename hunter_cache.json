@@ -1,13 +1,5 @@
 [
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261219.txt",
-  "nodes": 244,
-  "proto": "ss",
-  "segs": 36,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/2026-12-19-free-node-subscribe-links.htm"
- },
- {
   "url": "https://node.clashnode.cc/uploads/2026/12/1-20261220.txt",
   "nodes": 237,
   "proto": "ss",
@@ -56,14 +48,6 @@
   "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-20.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/2-20261219.txt",
-  "nodes": 3348,
-  "proto": "vless",
-  "segs": 331,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/2026-12-19-free-node-subscribe-links.htm"
- },
- {
   "url": "https://node.clashnode.cc/uploads/2026/12/2-20261221.txt",
   "nodes": 2690,
   "proto": "vmess",
@@ -72,12 +56,12 @@
   "article": "https://clashnode.cc/free-node/2026-12-21-clash-windows.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261219.txt",
-  "nodes": 292,
+  "url": "https://node.clashnode.cc/uploads/2026/12/2-20261222.txt",
+  "nodes": 2612,
   "proto": "vmess",
-  "segs": 7,
+  "segs": 304,
   "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/2026-12-19-free-node-subscribe-links.htm"
+  "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-22.htm"
  },
  {
   "url": "https://static.v2rayshare.net/2026/12/20261202.txt",
@@ -104,6 +88,14 @@
   "article": "https://v2rayshare.net/p/4985.html"
  },
  {
+  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261222.txt",
+  "nodes": 22,
+  "proto": "vless",
+  "segs": 0,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-22.htm"
+ },
+ {
   "url": "https://static.v2rayshare.net/2026/12/20261202.yaml",
   "nodes": 10,
   "proto": "clash",
@@ -128,20 +120,20 @@
   "article": "https://v2rayshare.net/p/4985.html"
  },
  {
+  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261222.yaml",
+  "nodes": 10,
+  "proto": "clash",
+  "segs": 0,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-22.htm"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/0-20261221.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
   "site": "https://clashnode.cc/",
   "article": "https://clashnode.cc/free-node/2026-12-21-clash-windows.htm"
- },
- {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261220.yaml",
-  "nodes": 10,
-  "proto": "clash",
-  "segs": 0,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-20.htm"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/3-20261220.yaml",
@@ -152,19 +144,11 @@
   "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-20.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261219.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261220.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
   "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/2026-12-19-free-node-subscribe-links.htm"
- },
- {
-  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261219.yaml",
-  "nodes": 10,
-  "proto": "clash",
-  "segs": 0,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/2026-12-19-free-node-subscribe-links.htm"
+  "article": "https://clashnode.cc/free-node/free-node-subscribe-2026-12-20.htm"
  }
 ]
