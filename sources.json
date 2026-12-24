@@ -4,8 +4,8 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 243,
-   "total": 1752,
+   "nets": 241,
+   "total": 1749,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -13,8 +13,8 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 88,
-   "total": 153,
+   "nets": 97,
+   "total": 165,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -22,8 +22,17 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 87,
-   "total": 152,
+   "nets": 93,
+   "total": 160,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
+   "grade": "S",
+   "passed": 20,
+   "tested": 20,
+   "nets": 71,
+   "total": 119,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -31,14 +40,14 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 72,
-   "total": 200,
+   "nets": 69,
+   "total": 199,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt": {
    "grade": "S",
-   "passed": 20,
+   "passed": 19,
    "tested": 20,
    "nets": 72,
    "total": 200,
@@ -47,37 +56,37 @@
   },
   "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt": {
    "grade": "S",
-   "passed": 19,
+   "passed": 15,
    "tested": 20,
-   "nets": 395,
-   "total": 776,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt": {
-   "grade": "S",
-   "passed": 19,
-   "tested": 20,
-   "nets": 72,
-   "total": 120,
+   "nets": 408,
+   "total": 810,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt": {
    "grade": "S",
-   "passed": 17,
+   "passed": 15,
    "tested": 20,
-   "nets": 71,
-   "total": 114,
+   "nets": 81,
+   "total": 138,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub": {
    "grade": "B",
-   "passed": 6,
-   "tested": 13,
-   "nets": 11,
-   "total": 21,
+   "passed": 5,
+   "tested": 12,
+   "nets": 10,
+   "total": 20,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt": {
+   "grade": "C",
+   "passed": 1,
+   "tested": 1,
+   "nets": 1,
+   "total": 1,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -90,22 +99,13 @@
    "zero_streak": 0,
    "status": "OK"
   },
-  "https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt": {
-   "grade": "D",
-   "passed": 0,
-   "tested": 2,
-   "nets": 2,
-   "total": 2,
-   "zero_streak": 3,
-   "status": "OK"
-  },
   "https://raw.githubusercontent.com/ts-sf/fly/main/v2": {
    "grade": "D",
    "passed": 0,
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub": {
@@ -114,7 +114,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 1,
+   "zero_streak": 2,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt": {
@@ -123,7 +123,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 22,
+   "zero_streak": 23,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt": {
@@ -132,7 +132,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 26,
+   "zero_streak": 27,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt": {
@@ -141,7 +141,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 26,
+   "zero_streak": 27,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt": {
@@ -150,7 +150,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 6,
+   "zero_streak": 7,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Andrejewild/happ-v2rayng-configs/main/sub.txt": {
@@ -159,9 +159,9 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 16,
+   "zero_streak": 17,
    "status": "OK"
   }
  },
- "updated": "2026-12-24T09:00:52Z"
+ "updated": "2026-12-24T20:03:33Z"
 }
