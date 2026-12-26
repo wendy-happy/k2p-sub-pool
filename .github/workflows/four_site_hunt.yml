@@ -40,7 +40,7 @@ jobs:
 
       - name: Hunt all-four-site nodes
         run: |
-          set -e
+          set -e -o pipefail
           python3 -u four_site_hunt.py 2>&1 | tee four_hunt_run.log
           echo "ALL4_COUNT=$(grep -c '^' four_ok.txt || true)"
 
