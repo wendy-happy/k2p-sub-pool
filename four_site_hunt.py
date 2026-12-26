@@ -195,7 +195,8 @@ def test_batch(xray, items, base_port):
                         return None
                     body = subprocess.run(
                         ['curl', '-s', '-L', '--socks5-hostname', '127.0.0.1:%d' % port,
-                         '-m', '3', url], capture_output=True, text=True, timeout=6).stdout.lower()
+                         '-m', '3', url], capture_output=True, timeout=6
+                    ).stdout.decode('utf-8', 'replace').lower()
                     if 'sorry/index' in body or 'unusual traffic' in body or 'consent.google' in body:
                         return None
                 elif size <= (2000 if k == 'youtube' else 1000):
