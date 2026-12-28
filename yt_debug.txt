@@ -92,3 +92,20 @@
 [17:50:32] r40 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
 [17:51:02] r41 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
 [17:51:30] r41 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[17:54:59] r42 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Requested format is not available. Use --list-formats for a list of available formats
+[17:55:59] r43 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[17:57:12] r43 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[17:57:43] r44 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[17:59:52] r45 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:01:58] r46 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:03:39] r46 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Requested format is not available. Use --list-formats for a list of available formats
+[18:05:24] r47 bE0gcW3cbkc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] bE0gcW3cbkc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:05:49] r47 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:08:25] r49 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:08:49] r49 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:10:04] r49 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:10:34] r50 epaQ9FmRooc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] epaQ9FmRooc: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:10:58] r50 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:13:06] r51 FS7IPxmfEms itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] FS7IPxmfEms: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. 
+[18:13:51] r51 bE0gcW3cbkc itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] bE0gcW3cbkc: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
+[18:14:18] r51 DizsZUwoYPA itag=300 frames=0 why=no-manifest|tv:rc1 ERROR: [youtube] DizsZUwoYPA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or 
