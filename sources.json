@@ -1,10 +1,19 @@
 {
  "sources": {
+  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt": {
+   "grade": "S",
+   "passed": 20,
+   "tested": 20,
+   "nets": 160,
+   "total": 559,
+   "zero_streak": 0,
+   "status": "OK"
+  },
   "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt": {
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 99,
+   "nets": 97,
    "total": 169,
    "zero_streak": 0,
    "status": "OK"
@@ -13,62 +22,53 @@
    "grade": "S",
    "passed": 20,
    "tested": 20,
-   "nets": 20,
-   "total": 30,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt": {
-   "grade": "S",
-   "passed": 19,
-   "tested": 20,
-   "nets": 399,
-   "total": 845,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt": {
-   "grade": "S",
-   "passed": 19,
-   "tested": 20,
-   "nets": 157,
-   "total": 499,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
-   "grade": "S",
-   "passed": 19,
-   "tested": 20,
-   "nets": 97,
-   "total": 165,
+   "nets": 75,
+   "total": 122,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity": {
    "grade": "S",
-   "passed": 19,
+   "passed": 20,
    "tested": 20,
-   "nets": 87,
-   "total": 182,
+   "nets": 43,
+   "total": 199,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt": {
+   "grade": "S",
+   "passed": 18,
+   "tested": 20,
+   "nets": 374,
+   "total": 746,
+   "zero_streak": 0,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt": {
+   "grade": "S",
+   "passed": 18,
+   "tested": 20,
+   "nets": 97,
+   "total": 169,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt": {
    "grade": "S",
-   "passed": 19,
+   "passed": 18,
    "tested": 20,
-   "nets": 62,
-   "total": 200,
+   "nets": 88,
+   "total": 183,
    "zero_streak": 0,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt": {
    "grade": "S",
-   "passed": 16,
+   "passed": 18,
    "tested": 20,
-   "nets": 79,
-   "total": 129,
+   "nets": 70,
+   "total": 120,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -83,28 +83,10 @@
   },
   "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt": {
    "grade": "B",
-   "passed": 4,
-   "tested": 4,
-   "nets": 3,
-   "total": 7,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/ts-sf/fly/main/v2": {
-   "grade": "C",
-   "passed": 2,
-   "tested": 3,
-   "nets": 3,
-   "total": 3,
-   "zero_streak": 0,
-   "status": "OK"
-  },
-  "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub": {
-   "grade": "C",
-   "passed": 2,
-   "tested": 2,
-   "nets": 2,
-   "total": 2,
+   "passed": 6,
+   "tested": 6,
+   "nets": 4,
+   "total": 9,
    "zero_streak": 0,
    "status": "OK"
   },
@@ -117,13 +99,31 @@
    "zero_streak": 0,
    "status": "OK"
   },
+  "https://raw.githubusercontent.com/ts-sf/fly/main/v2": {
+   "grade": "D",
+   "passed": 0,
+   "tested": 1,
+   "nets": 1,
+   "total": 1,
+   "zero_streak": 1,
+   "status": "OK"
+  },
+  "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub": {
+   "grade": "D",
+   "passed": 0,
+   "tested": 0,
+   "nets": 0,
+   "total": 0,
+   "zero_streak": 1,
+   "status": "OK"
+  },
   "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt": {
    "grade": "D",
    "passed": 0,
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 29,
+   "zero_streak": 30,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/verified.txt": {
@@ -132,7 +132,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 33,
+   "zero_streak": 34,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/merged.txt": {
@@ -141,7 +141,7 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 33,
+   "zero_streak": 34,
    "status": "OK"
   },
   "https://raw.githubusercontent.com/Andrejewild/happ-v2rayng-configs/main/sub.txt": {
@@ -150,9 +150,9 @@
    "tested": 0,
    "nets": 0,
    "total": 0,
-   "zero_streak": 23,
+   "zero_streak": 24,
    "status": "OK"
   }
  },
- "updated": "2026-12-27T18:58:45Z"
+ "updated": "2026-12-28T09:59:02Z"
 }
