@@ -8,6 +8,14 @@
   "article": "https://clashnode.cc/free-node/free-clash-2026-12-26.htm"
  },
  {
+  "url": "https://static.v2rayshare.net/2026/12/20261211.txt",
+  "nodes": 23,
+  "proto": "ss",
+  "segs": 1,
+  "site": "t.me/v2rayshare",
+  "article": "https://v2rayshare.net/p/4978.html"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/2-20261228.txt",
   "nodes": 3948,
   "proto": "vmess",
@@ -62,14 +70,6 @@
   "segs": 3,
   "site": "https://clashnode.cc/",
   "article": "https://clashnode.cc/free-node/free-clash-2026-12-26.htm"
- },
- {
-  "url": "https://static.v2rayshare.net/2026/12/20261208.txt",
-  "nodes": 16,
-  "proto": "vless",
-  "segs": 1,
-  "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4981.html"
  },
  {
   "url": "https://static.v2rayshare.net/2026/12/20261209.txt",
@@ -128,14 +128,6 @@
   "article": "https://clashnode.cc/free-node/free-clash-2026-12-26.htm"
  },
  {
-  "url": "https://static.v2rayshare.net/2026/12/20261208.yaml",
-  "nodes": 10,
-  "proto": "clash",
-  "segs": 0,
-  "site": "t.me/v2rayshare",
-  "article": "https://v2rayshare.net/p/4981.html"
- },
- {
   "url": "https://static.v2rayshare.net/2026/12/20261209.yaml",
   "nodes": 10,
   "proto": "clash",
@@ -150,6 +142,14 @@
   "segs": 0,
   "site": "t.me/v2rayshare",
   "article": "https://v2rayshare.net/p/4979.html"
+ },
+ {
+  "url": "https://static.v2rayshare.net/2026/12/20261211.yaml",
+  "nodes": 10,
+  "proto": "clash",
+  "segs": 0,
+  "site": "t.me/v2rayshare",
+  "article": "https://v2rayshare.net/p/4978.html"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/0-20261228.yaml",
@@ -168,7 +168,7 @@
   "article": "https://clashnode.cc/free-node/2026-12-27-free-high-speed-nodes.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261226.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261226.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
@@ -176,7 +176,7 @@
   "article": "https://clashnode.cc/free-node/free-clash-2026-12-26.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261226.yaml",
+  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261226.yaml",
   "nodes": 10,
   "proto": "clash",
   "segs": 0,
