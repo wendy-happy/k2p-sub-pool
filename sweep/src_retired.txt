@@ -8,3 +8,4 @@
 1797832386	https://raw.githubusercontent.com/V2HUBIR/V2HUBIR-Free-V2Ray-Configs-free-Sub/main/sub.txt
 1797867934	https://raw.githubusercontent.com/tglaoshiji/nodeshare/main/v2ray.txt
 1798179929	https://raw.githubusercontent.com/wendy-happy/k2p-sub-pool/main/yt_nodes.txt
+1798613296	https://raw.githubusercontent.com/n32kljnj/free-nodes-subscription/main/v2ray.txt
