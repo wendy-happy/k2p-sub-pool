@@ -24,6 +24,14 @@
   "article": "https://v2rayshare.net/p/4976.html"
  },
  {
+  "url": "https://node.clashnode.cc/uploads/2026/12/2-20261231.txt",
+  "nodes": 4175,
+  "proto": "vmess",
+  "segs": 369,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/2-20261230.txt",
   "nodes": 4180,
   "proto": "vmess",
@@ -32,12 +40,12 @@
   "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-30.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/2-20261228.txt",
-  "nodes": 3948,
-  "proto": "vmess",
-  "segs": 364,
+  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261231.txt",
+  "nodes": 373,
+  "proto": "vless",
+  "segs": 14,
   "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/0-20261230.txt",
@@ -56,22 +64,6 @@
   "article": "https://clashnode.cc/free-node/2026-12-29-free-clash-subscribe.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261228.txt",
-  "nodes": 345,
-  "proto": "vless",
-  "segs": 11,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
- },
- {
-  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261228.txt",
-  "nodes": 158,
-  "proto": "vless",
-  "segs": 5,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
- },
- {
   "url": "https://node.clashnode.cc/uploads/2026/12/1-20261229.txt",
   "nodes": 158,
   "proto": "vless",
@@ -88,6 +80,14 @@
   "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-30.htm"
  },
  {
+  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261231.yaml",
+  "nodes": 31,
+  "proto": "clash",
+  "segs": 0,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/3-20261230.yaml",
   "nodes": 31,
   "proto": "clash",
@@ -96,12 +96,12 @@
   "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-30.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261228.yaml",
-  "nodes": 31,
-  "proto": "clash",
+  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261231.txt",
+  "nodes": 22,
+  "proto": "vless",
   "segs": 0,
   "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
  },
  {
   "url": "https://node.clashnode.cc/uploads/2026/12/3-20261229.txt",
@@ -110,14 +110,6 @@
   "segs": 0,
   "site": "https://clashnode.cc/",
   "article": "https://clashnode.cc/free-node/2026-12-29-free-clash-subscribe.htm"
- },
- {
-  "url": "https://node.clashnode.cc/uploads/2026/12/3-20261228.txt",
-  "nodes": 22,
-  "proto": "vless",
-  "segs": 0,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
  },
  {
   "url": "https://static.v2rayshare.net/2026/12/20261211.yaml",
@@ -144,6 +136,22 @@
   "article": "https://v2rayshare.net/p/4976.html"
  },
  {
+  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261231.yaml",
+  "nodes": 10,
+  "proto": "clash",
+  "segs": 0,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
+ },
+ {
+  "url": "https://node.clashnode.cc/uploads/2026/12/1-20261231.yaml",
+  "nodes": 10,
+  "proto": "clash",
+  "segs": 0,
+  "site": "https://clashnode.cc/",
+  "article": "https://clashnode.cc/free-node/2026-12-31-free-ssr-node.htm"
+ },
+ {
   "url": "https://node.clashnode.cc/uploads/2026/12/0-20261230.yaml",
   "nodes": 10,
   "proto": "clash",
@@ -160,27 +168,11 @@
   "article": "https://clashnode.cc/free-node/2026-12-29-free-clash-subscribe.htm"
  },
  {
-  "url": "https://node.clashnode.cc/uploads/2026/12/0-20261228.yaml",
-  "nodes": 10,
-  "proto": "clash",
-  "segs": 0,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
- },
- {
   "url": "https://node.clashnode.cc/uploads/2026/12/2-20261229.yaml",
   "nodes": 3,
   "proto": "clash",
   "segs": 0,
   "site": "https://clashnode.cc/",
   "article": "https://clashnode.cc/free-node/2026-12-29-free-clash-subscribe.htm"
- },
- {
-  "url": "https://node.clashnode.cc/uploads/2026/12/2-20261228.yaml",
-  "nodes": 3,
-  "proto": "clash",
-  "segs": 0,
-  "site": "https://clashnode.cc/",
-  "article": "https://clashnode.cc/free-node/free-vpn-node-2026-12-28.htm"
  }
 ]
