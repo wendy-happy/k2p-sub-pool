@@ -1,4 +1,4 @@
-#github-actions harvest, 8 lines, rounds=148
+#github-actions harvest, 6 lines, rounds=164
 #2026-12-31T14:40:19Z
 ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpnQXc2SVIxb1dYNTJTSXF2M2tRSlBsM3BPV2NCSS1aMjBGM1lwWFlzQURv@a-3f5364904830.cuivert.ir:443#%E8%8D%B7%E5%85%B0-unknown
 #2026-12-31T14:32:05Z
@@ -11,7 +11,3 @@ vless://b8268b48-dc57-44b7-9c27-c1baa65329af@50.7.41.78:443?encryption=none&type
 vless://2a7a9fe2-6cb0-4b64-9700-e8bcc557a88e@drdrqex.omegagr.online:8443?encryption=none&type=xhttp&security=tls&sni=drdrqex.omegagr.online&fp=chrome#%E7%9B%B4%E8%BF%9E%F0%9F%87%AB%F0%9F%87%B7FR_1
 #2026-12-31T14:27:57Z
 ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@57.129.76.111:19999#%E7%9B%B4%E8%BF%9E%F0%9F%87%A9%F0%9F%87%AADE_2
-#2026-12-30T14:25:24Z
-vless://23364fdf-72c7-4304-6e55-7b72c3c03964@50.7.41.145:443?encryption=none&type=xhttp&security=reality&sni=github.com&fp=chrome&pbk=j25wlmu826IoiE_phKxTGbIaCAsqW6G4_MrI9zf34Hw&sid=57aab0a6af9c3f4b#%E7%9B%B4%E8%BF%9E%F0%9F%87%B3%F0%9F%87%B1NL_3
-#2026-12-30T14:25:24Z
-vless://ce93f248-c943-497e-800d-670bdaf40366@media.lumenassets.top:443?encryption=none&type=xhttp&security=tls&sni=media.lumenassets.top&fp=firefox#%E7%9B%B4%E8%BF%9E%F0%9F%87%A9%F0%9F%87%AADE_1
